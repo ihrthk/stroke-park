@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+sheets/
+public/hanzi/
+.DS_Store
+*.log
