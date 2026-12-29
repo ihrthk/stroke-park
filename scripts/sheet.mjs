@@ -28,6 +28,34 @@ const W = LEFT + INFO + CW * Math.max(maxSteps, 4) + 20;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
+// --finish：只看成品图的密集总览，用来快速过一遍全部作品
+if (args.finish) {
+  let fn = 0;
+  const COLS = Number(args.cols || 12), CW2 = Number(args.cw || 118), CH = CW2 + 22;
+  for (let i = 0; i < works.length; i += COLS * 16) {
+    const page = works.slice(i, i + COLS * 16);
+    const rows = Math.ceil(page.length / COLS);
+    const W = 8 + COLS * CW2, H = 8 + rows * CH;
+    let body = `<rect width="100%" height="100%" fill="#fbfbfd"/>`;
+    page.forEach((w, k) => {
+      const x = 8 + (k % COLS) * CW2, y = 8 + Math.floor(k / COLS) * CH;
+      const col = CATEGORY_MAP[w.category]?.color ?? '#ddd';
+      body += `<rect x="${x + 3}" y="${y + 3}" width="${CW2 - 10}" height="${CW2 - 10}" rx="10" fill="${col}26"/>`;
+      body += `<g transform="translate(${x + 3} ${y + 3})">${workSvg(w, { size: CW2 - 10 })}</g>`;
+      body += `<text x="${x + 8}" y="${y + CH - 6}" font-size="12" font-weight="700" fill="#22252e">${esc(w.name)}</text>`;
+      body += `<text x="${x + CW2 - 9}" y="${y + CH - 6}" text-anchor="end" font-size="11" fill="#ff6b4a">${w.id}</text>`;
+    });
+    const base = join(outDir, `finish-${String(++fn).padStart(2, '0')}`);
+    await writeFile(base + '.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}</svg>`, 'utf8');
+    if (!existsSync(CHROME)) { console.log(base + '.svg'); continue; }
+    execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+      `--user-data-dir=${profile}`, `--screenshot=${base}.png`, `--window-size=${W},${H}`, 'file://' + base + '.svg'],
+      { stdio: 'ignore', timeout: 60000 });
+    console.log(base + '.png');
+  }
+  process.exit(0);
+}
+
 const pages = [];
 for (let i = 0; i < works.length; i += rows) pages.push(works.slice(i, i + rows));
 
