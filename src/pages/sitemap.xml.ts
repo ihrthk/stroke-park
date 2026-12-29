@@ -3,7 +3,7 @@
 // ============================================
 import { WORKS } from '../data';
 import { CATEGORIES } from '../data/categories';
-import { abs } from '../lib/base';
+import { abs, workUrl } from '../lib/base';
 
 export function GET() {
   const now = new Date().toISOString().slice(0, 10);
@@ -18,7 +18,7 @@ export function GET() {
     page('guess/', '0.5', 'monthly'),
     page('about/', '0.3', 'yearly'),
     // 从易到难排，靠前的更值得先收录
-    ...WORKS.map((w) => page(`draw/${w.id}/`, w.difficulty <= 2 ? '0.7' : '0.6', 'monthly')),
+    ...WORKS.map((w) => page(workUrl(w.id), w.difficulty <= 2 ? '0.7' : '0.6', 'monthly')),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join('\n')}\n</urlset>\n`;
   return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });

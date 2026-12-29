@@ -4,11 +4,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "stroke-park",
   "main": "./worker/index.js",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2025-06-01",
 
   // 静态文件在 dist/stroke-park/ 下，网址里的路径和目录结构一致，不用改写
   "assets": {
     "directory": "./dist",
+    // 把静态资源以 ASSETS 的名字交给 Worker 代码（worker/index.js 里用它读文件）
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // 只有需要改缓存头的请求才经过 Worker，其余由 Cloudflare 直接发文件
