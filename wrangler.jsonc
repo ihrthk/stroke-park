@@ -1,0 +1,28 @@
+// 部署到 Cloudflare：挂在 yunxiao.love/stroke-park/ 下
+// 命令：npm run deploy  （先构建，再发布）
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stroke-park",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-12-01",
+
+  // 静态文件在 dist/stroke-park/ 下，网址里的路径和目录结构一致，不用改写
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // 只有需要改缓存头的请求才经过 Worker，其余由 Cloudflare 直接发文件
+    "run_worker_first": [
+      "/stroke-park/_astro/*",
+      "/stroke-park/art/*",
+      "/stroke-park/hanzi/*",
+      "/stroke-park/og/*",
+      "/stroke-park/icons/*"
+    ]
+  },
+
+  // 只接管 yunxiao.love/stroke-park 及其下面的路径，不影响站点其它部分
+  "routes": [{ "pattern": "yunxiao.love/stroke-park*", "zone_name": "yunxiao.love" }],
+
+  "observability": { "enabled": true }
+}

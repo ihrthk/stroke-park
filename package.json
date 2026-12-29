@@ -11,7 +11,9 @@
     "preview": "node scripts/serve.mjs",
     "validate": "node scripts/validate.mjs",
     "sheet": "node scripts/sheet.mjs",
-    "assets": "node scripts/assets.mjs"
+    "assets": "node scripts/assets.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "check": "node scripts/validate.mjs && npx tsc --noEmit -p ."
   },
   "dependencies": {
     "hanzi-writer": "^3.5.0",
