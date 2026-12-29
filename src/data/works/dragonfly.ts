@@ -3,7 +3,7 @@ import type { Work } from '../kit.ts';
 
 const UL = `${M(43.5, 34)} ${Q(26, 14, 9, 22)} ${Q(7, 32, 27, 38)} ${Q(36, 40, 43.6, 38)}`;
 const LL = `${M(43.6, 40)} ${Q(22, 44, 14, 56)} ${Q(18, 64, 34, 58)} ${Q(42, 54, 44.5, 43)}`;
-const flip = (s: string) => s.replace(/-?\d+(\.\d+)?/g, (n) => Math.round((100 - Number(n)) * 10) / 10);
+const flip = (s: string) => s.replace(/-?\d+(\.\d+)?/g, (n) => String(Math.round((100 - Number(n)) * 10) / 10));
 
 export default {
   id: 'dragonfly',
