@@ -10,15 +10,25 @@ import { parsePath } from '../src/lib/path.ts';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const WORKS_DIR = join(ROOT, 'src', 'data', 'works');
 
-export async function loadWorks({ category, id } = {}) {
+/** 加载时遇到的坏文件（语法错、引用了不存在的函数等），记在这里，不让整个脚本崩掉 */
+export const LOAD_ERRORS = [];
+
+export async function loadWorks({ category, id, ids } = {}) {
   const files = (await readdir(WORKS_DIR)).filter((f) => f.endsWith('.ts')).sort();
   const out = [];
+  LOAD_ERRORS.length = 0;
   for (const f of files) {
-    const mod = await import(pathToFileURL(join(WORKS_DIR, f)).href);
-    const w = mod.default;
+    let w;
+    try {
+      w = (await import(pathToFileURL(join(WORKS_DIR, f)).href)).default;
+    } catch (e) {
+      LOAD_ERRORS.push(`${f}: 加载失败 — ${(e && e.message) || e}`);
+      continue;
+    }
     w.__file = f;
     if (category && w.category !== category) continue;
     if (id && w.id !== id) continue;
+    if (ids && !ids.includes(w.id)) continue;
     out.push(w);
   }
   out.sort((a, b) => a.difficulty - b.difficulty || a.steps.length - b.steps.length || a.name.localeCompare(b.name, 'zh'));
@@ -46,8 +56,9 @@ export function renderSteps(steps, { color = '#22252e', width = 2.4, fill = '#22
     .join('');
 }
 
-export function workSvg(w, { size = 120, pad = 4, bg = 'none', extra = '' } = {}) {
-  const m = measure(w);
+export function workSvg(w, { size = 120, pad = 4, bg = 'none', extra = '', full } = {}) {
+  // full：按整幅画（而不是当前这几步）的范围缩放，步骤小图之间才能互相对照
+  const m = measure(full || w);
   // 主体自动居中并缩放到留出 pad 的方框里
   const span = Math.max(m.w, m.h, 1);
   const scale = (100 - pad * 2) / span;
@@ -57,7 +68,7 @@ export function workSvg(w, { size = 120, pad = 4, bg = 'none', extra = '' } = {}
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">` +
     (bg !== 'none' ? `<rect width="100" height="100" fill="${bg}"/>` : '') +
-    `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(4)})">${renderSteps(w.steps, { width: lw })}</g>${extra}</svg>`
+    `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(4)})">${renderSteps(w.steps, { width: lw, color: w.__cur })}</g>${extra}</svg>`
   );
 }
 

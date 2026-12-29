@@ -1,0 +1,107 @@
+---
+// ============================================
+// 作品浏览器：搜索 + 难度 / 分类 / 标签筛选 + 排序
+// 卡片是服务端预先画好的，筛选在浏览器里即时完成
+// ============================================
+import type { Work } from '../data/kit';
+import { byDifficulty } from '../data';
+import { CATEGORIES, CATEGORY_MAP, DIFFICULTY } from '../data/categories';
+import { url } from '../lib/base';
+import WorkCard from './WorkCard.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  works: Work[];
+  /** 显示分类筛选（大全页用） */
+  categories?: boolean;
+  /** 显示标签筛选（分类页用） */
+  tags?: boolean;
+}
+
+const { works, categories = false, tags = false } = Astro.props;
+const total = works.length;
+---
+
+<div class="browser" data-browser data-tags={tags ? '1' : '0'}>
+  <div class="filters">
+    <label class="search-box browser-search">
+      <Icon name="search" size={20} />
+      <input type="search" placeholder="搜一搜：小猫、恐龙、火箭…" data-search aria-label="搜索简笔画" autocomplete="off" />
+    </label>
+    {categories && (
+      <div class="filter-row">
+        <button class="chip" type="button" data-filter="cat" value="" aria-pressed="true">全部分类</button>
+        {CATEGORIES.map((c) => (
+          <button class="chip" type="button" data-filter="cat" value={c.id} aria-pressed="false">{c.emoji} {c.name}</button>
+        ))}
+      </div>
+    )}
+    <div class="filter-row">
+      <button class="chip" type="button" data-filter="diff" value="" aria-pressed="true">全部难度</button>
+      {([1, 2, 3, 4, 5] as const).map((d) => (
+        <button class="chip" type="button" data-filter="diff" value={d} aria-pressed="false">
+          {DIFFICULTY[d].label} <span class="n">{byDifficulty(d).length}</span>
+        </button>
+      ))}
+    </div>
+    {tags && <div class="filter-row" data-group="tag"></div>}
+    <div class="browser-bar">
+      <span aria-live="polite"><b data-count>{total}</b> 个作品</span>
+      <label class="sort">
+        排序
+        <select data-sort aria-label="排序方式">
+          <option value="easy">由易到难</option>
+          <option value="hard">由难到易</option>
+          <option value="steps">步数最少</option>
+          <option value="name">按名称</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="works-grid" data-grid>
+    {works.map((w, i) => <WorkCard work={w} index={i} />)}
+  </div>
+  <div class="empty" data-empty hidden>
+    <p><b>没有找到匹配的作品</b></p>
+    <p>换个关键词，或者看看别的分类。</p>
+    <button class="btn btn-sm" type="button" data-reset style="margin-top:12px">清空筛选条件</button>
+  </div>
+</div>
+
+<script>
+  import { initBrowser } from '../lib/filter';
+  initBrowser();
+</script>
+
+<style>
+  .browser-search {
+    max-width: 460px;
+  }
+  .browser-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .browser-bar b {
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+  .sort select {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: #fff;
+    font-weight: 700;
+    color: var(--ink);
+  }
+</style>

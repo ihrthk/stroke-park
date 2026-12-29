@@ -48,7 +48,9 @@ for (const page of pages) {
     w.steps.forEach((s, k) => {
       const x = LEFT + INFO + k * CW;
       body += `<rect x="${x + 8}" y="${y + 28}" width="96" height="96" rx="8" fill="#f6f7fb"/>`;
-      body += `<g transform="translate(${x + 8} ${y + 28})">${workSvg({ steps: w.steps.slice(0, k + 1) }, { size: 96 })}</g>`;
+      // 当前这一笔用红色标出来，方便检查「这一步画了什么」
+      body += `<g transform="translate(${x + 8} ${y + 28})">${workSvg({ steps: w.steps.slice(0, k + 1), __cur: k === 0 ? '#ff6b4a' : undefined }, { size: 96, full: w })}</g>`;
+      if (k > 0) body += `<g transform="translate(${x + 8} ${y + 28})">${workSvg({ steps: [w.steps[k]], __cur: '#ff6b4a' }, { size: 96, full: w })}</g>`;
       body += `<circle cx="${x + 13}" cy="${y + 33}" r="9" fill="#ff6b4a"/><text x="${x + 13}" y="${y + 37.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${k + 1}</text>`;
       body += `<foreignObject x="${x + 5}" y="${y + 128}" width="104" height="44"><div xmlns="http://www.w3.org/1999/xhtml" style="font:11.5px/1.35 -apple-system,'PingFang SC',sans-serif;color:#475467">${esc(s.tip)}${s.fill ? ' ●涂黑' : ''}${s.dash ? ' ┄虚线' : ''}${s.detail ? '<br/><span style="color:#98a2b3">' + esc(s.detail) + '</span>' : ''}</div></foreignObject>`;
     });

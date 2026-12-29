@@ -1,0 +1,109 @@
+---
+// ============================================
+// 页面外壳：头部信息、顶栏、页脚、全局脚本
+// ============================================
+import '../styles/global.css';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { ORIGIN, SITE_EN, SITE_NAME, TAGLINE, TITLE_SUFFIX, abs, url } from '../lib/base';
+import Icon from './Icon.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** 当前页的相对地址，用来生成规范链接，如 'draw/cat/' */
+  path?: string;
+  current?: '' | 'all' | 'learn' | 'quest' | 'guess' | 'me';
+  /** 结构化数据，会原样输出成 JSON-LD */
+  jsonld?: object | object[];
+  /** 分享图（相对 public 的地址） */
+  image?: string;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  path = '',
+  current = '',
+  jsonld,
+  image = 'og/default.png',
+  noindex = false,
+} = Astro.props;
+
+const fullTitle = title.includes(SITE_EN) ? title : `${title} - ${TITLE_SUFFIX}`;
+const canonical = abs(path);
+const ogImage = abs(image);
+const ld = jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [];
+const favUrl = url('favicon.svg');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#ffc94d" />
+    <link rel="icon" type="image/svg+xml" href={favUrl} />
+    <link rel="apple-touch-icon" href={url('icons/icon-192.png')} />
+    <link rel="manifest" href={url('site.webmanifest')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={`${SITE_NAME} ${SITE_EN}`} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="application-name" content={SITE_NAME} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content={SITE_NAME} />
+    <meta name="format-detection" content="telephone=no" />
+    {ld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+    <script>
+      // 启动即恢复用户设置，避免闪烁
+      try {
+        const o = JSON.parse(localStorage.getItem('strokepark.v1') || '{}').opts || {};
+        if (o.bigText) document.documentElement.dataset.big = '1';
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到主要内容</a>
+    <Header current={current} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+    <script>
+      import { initSite } from '../lib/site';
+      initSite();
+    </script>
+    <style>
+      .skip {
+        position: absolute;
+        left: 12px;
+        top: -60px;
+        z-index: 100;
+        padding: 8px 14px;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 10px;
+      }
+      .skip:focus {
+        top: 12px;
+      }
+    </style>
+  </body>
+</html>

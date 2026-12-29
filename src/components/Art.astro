@@ -1,0 +1,70 @@
+---
+// ============================================
+// 把作品的线条画成 SVG（静态图，自动居中缩放）
+// ============================================
+import type { Work, Step } from '../data/kit';
+import { parsePath } from '../lib/path';
+
+interface Props {
+  /** 整个作品，或者只传 steps */
+  work?: Work;
+  steps?: Step[];
+  /** 只显示前 n 步（缩放和位置仍按整幅画算，步骤小图之间才能互相对照） */
+  upto?: number;
+  /** 额外 class */
+  class?: string;
+  /** 线条颜色 */
+  color?: string;
+  /** 画面四周留白（0-100 坐标单位） */
+  pad?: number;
+  /** 浅色底稿模式 */
+  ghost?: boolean;
+}
+
+const { work, steps, upto, class: cls = '', color = '', pad = 4, ghost = false } = Astro.props;
+const all = steps ?? work?.steps ?? [];
+const list = upto === undefined ? all : all.slice(0, upto);
+
+let minX = Infinity,
+  minY = Infinity,
+  maxX = -Infinity,
+  maxY = -Infinity;
+for (const s of all) {
+  const b = parsePath(s.d);
+  minX = Math.min(minX, b.minX);
+  minY = Math.min(minY, b.minY);
+  maxX = Math.max(maxX, b.maxX);
+  maxY = Math.max(maxY, b.maxY);
+}
+const span = Math.max(maxX - minX, maxY - minY, 1);
+const scale = (100 - pad * 2) / span;
+const tx = 50 - ((minX + maxX) / 2) * scale;
+const ty = 50 - ((minY + maxY) / 2) * scale;
+const lw = (ghost ? 1.6 : 2.4) / scale;
+---
+
+<svg
+  viewBox="0 0 100 100"
+  class={`art ${cls}`}
+  role="img"
+  aria-label={work ? `${work.name}简笔画` : undefined}
+  data-steps={list.length}
+>
+  <g
+    transform={`translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(4)})`}
+    fill={ghost ? 'none' : undefined}
+    stroke={color || (ghost ? '#b8bfcc' : 'var(--ink)')}
+    stroke-width={lw.toFixed(2)}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    {list.map((s) => (
+      <path
+        d={s.d}
+        fill={!ghost && s.fill ? (color || 'var(--ink)') : 'none'}
+        stroke-dasharray={s.dash && !ghost ? `${lw * 1.3} ${lw * 1.3}` : undefined}
+        stroke-width={ghost ? lw * 0.7 : undefined}
+      />
+    ))}
+  </g>
+</svg>

@@ -3,14 +3,15 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "一笔画 StrokePark：给孩子和家长的免费简笔画教程站——分步描线动画、跟着画打分、在线涂色、汉字笔顺。",
+  "description": "一笔画 StrokePark：给孩子和家长的免费简笔画教程站——分步描线动画、跟着画打分、在线涂色、汉字笔顺。部署在 yunxiao.love/stroke-park",
   "scripts": {
     "dev": "node scripts/prebuild.mjs && astro dev",
     "prebuild": "node scripts/prebuild.mjs",
-    "build": "astro build",
-    "preview": "astro preview",
+    "build": "node scripts/prebuild.mjs && astro build && node scripts/postbuild.mjs",
+    "preview": "node scripts/serve.mjs",
     "validate": "node scripts/validate.mjs",
-    "sheet": "node scripts/sheet.mjs"
+    "sheet": "node scripts/sheet.mjs",
+    "assets": "node scripts/assets.mjs"
   },
   "dependencies": {
     "hanzi-writer": "^3.5.0",

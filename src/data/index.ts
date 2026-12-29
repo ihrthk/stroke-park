@@ -5,14 +5,20 @@
 /// <reference types="astro/client" />
 import type { Work, CategoryId, Difficulty } from './kit';
 
-const modules = import.meta.glob<{ default: Work }>('./works/*.ts', { eager: true, import: 'default' });
+const modules = import.meta.glob<Work>('./works/*.ts', { eager: true, import: 'default' });
 
 function rank(w: Work) {
   return [w.difficulty, w.steps.length, w.name] as const;
 }
 
-export const WORKS: Work[] = Object.values(modules)
-  .map((m) => m.default)
+// import: 'default' 的意思是 glob 直接给出每个文件的默认导出
+const loaded: Work[] = Object.values(modules);
+if (loaded.some((w) => !w || !w.id)) {
+  throw new Error('有作品文件没有正确的默认导出');
+}
+
+export const WORKS: Work[] = loaded
+  .slice()
   .sort((a, b) => a.difficulty - b.difficulty || a.steps.length - b.steps.length || a.name.localeCompare(b.name, 'zh'));
 
 export const WORK_MAP: Record<string, Work> = Object.fromEntries(WORKS.map((w) => [w.id, w]));
@@ -34,14 +40,17 @@ export const related = (w: Work, n = 6) =>
 
 export const totalSteps = () => WORKS.reduce((s, w) => s + w.steps.length, 0);
 
-/** 按日期取「今日一画」：同一天所有人看到同一个 */
+const FEATURED = WORKS.filter((w) => w.category !== 'basics' && w.difficulty <= 3);
+
+/** 按日期取「今日一画」：同一天所有人看到同一个，隔天一定换一个 */
 export const pickOfDay = (date = new Date()): Work => {
   const y = date.getFullYear();
   const m = date.getMonth();
   const d = date.getDate();
-  // 用昨天的正午，避免时区把日期推到前后一天
-  const dayNo = Math.floor(Date.UTC(y, m, d, 12) / 86400000);
-  return WORKS[dayNo % WORKS.length];
+  // 用当天正午，避免时区把日期推到前后一天
+  const dayNo = Math.floor(Date.UTC(y, m, d, 4) / 86400000);
+  return FEATURED[(dayNo * 7) % FEATURED.length];
 };
 
-export { rank };
+/** 新手起步推荐：固定从太阳开始 */
+export const STARTER: Work = WORK_MAP['sun'] ?? WORKS.find((w) => w.category !== 'basics') ?? WORKS[0];

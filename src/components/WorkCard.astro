@@ -1,0 +1,88 @@
+---
+// ============================================
+// 作品卡片：缩略图 + 名称 + 难度 + 步数 + 收藏
+// ============================================
+import type { Work } from '../data/kit';
+import { CATEGORY_MAP, DIFFICULTY } from '../data/categories';
+import { artUrl, minutesOf, url, workUrl } from '../lib/base';
+
+import Art from './Art.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  work: Work;
+  /** 在列表里的原始序号，排序时用 */
+  index?: number;
+  /** 缩略图改用图片文件，页面里卡片很多时用 */
+  lazy?: boolean;
+}
+
+const { work, index = 0, lazy = false } = Astro.props;
+const cat = CATEGORY_MAP[work.category];
+const search = [work.name, work.pinyin, work.en, work.id, work.desc, ...(work.tags ?? []), work.category, cat.name]
+  .join(' ')
+  .toLowerCase();
+---
+
+<a
+  class="work-card"
+  href={url(workUrl(work.id))}
+  data-work
+  data-id={work.id}
+  data-cat={work.category}
+  data-diff={work.difficulty}
+  data-steps={work.steps.length}
+  data-tags={(work.tags ?? []).join(',')}
+  data-name={search}
+  data-title={work.name}
+  data-idx={index}
+  style={`--cat-soft:${cat.color}22;--cat:${cat.color}`}
+  aria-label={`${work.name}简笔画，${DIFFICULTY[work.difficulty].label}，${work.steps.length} 步，约 ${minutesOf(work.steps.length)} 分钟`}
+>
+  <div class="work-thumb">
+    {lazy ? <img src={url(artUrl(work.id, 0))} width="240" height="240" loading="lazy" decoding="async" alt="" /> : <Art work={work} />}
+    <span class="status-dot" data-status hidden></span>
+    <button
+      class="fav-btn"
+      type="button"
+      data-fav={work.id}
+      aria-pressed="false"
+      aria-label="收藏"
+      onclick="return false"
+    >
+      <Icon name="heart" size={18} />
+    </button>
+  </div>
+  <div class="work-body">
+    <span class="work-name">{work.name}<span class="py">{work.pinyin}</span></span>
+    <span class="work-meta">
+      <span class="stars" aria-label={`难度 ${DIFFICULTY[work.difficulty].label}`}>{DIFFICULTY[work.difficulty].stars}</span>
+      <span class="steps-n">{work.steps.length} 步</span>
+    </span>
+  </div>
+</a>
+
+<style>
+  .status-dot {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    background: var(--yellow);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .status-dot.done {
+    background: var(--teal);
+    color: #fff;
+  }
+  .status-dot[hidden] {
+    display: none;
+  }
+</style>

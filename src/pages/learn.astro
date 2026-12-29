@@ -1,0 +1,206 @@
+---
+// ============================================
+// 画画小课堂：/learn/
+// ============================================
+import BaseLayout from '../components/BaseLayout.astro';
+import Art from '../components/Art.astro';
+import Icon from '../components/Icon.astro';
+import { WORKS, WORK_MAP } from '../data';
+import { minutesOf, abs, url } from '../lib/base';
+
+const basics = WORKS.filter((w) => w.category === 'basics');
+const find = (id: string) => WORK_MAP[id];
+
+const lessons = [
+  { id: 'line-practice', say: '手要稳，眼睛看着终点' },
+  { id: 'wave-practice', say: '手腕转小圈，不要停' },
+  { id: 'zigzag-practice', say: '尖尖要一样高' },
+  { id: 'curve-practice', say: '像滑滑梯，拐两个弯' },
+  { id: 'spiral-practice', say: '从中间一圈圈往外' },
+  { id: 'circle-practice', say: '结尾要和起笔接上' },
+  { id: 'triangle', say: '三条边，三个角' },
+  { id: 'square', say: '四条边一样长' },
+  { id: 'star-practice', say: '一笔连着画，中间不抬笔' },
+  { id: 'dot-practice', say: '轻轻一点就抬起来' },
+].map((l) => ({ ...l, w: find(l.id) })).filter((l) => l.w);
+
+const morphs = [
+  { shape: '圆形', icon: '●', say: '圆形能变成太阳、苹果、各种小脑袋', ids: ['circle-practice', 'sun', 'apple', 'cat', 'clock'] },
+  { shape: '三角形', icon: '▲', say: '三角形能变成屋顶、小山、甜筒', ids: ['triangle', 'house', 'mountain', 'icecream', 'watermelon'] },
+  { shape: '方形', icon: '■', say: '方形能变成车身、书本、窗户', ids: ['square', 'car', 'backpack', 'bus', 'robot'] },
+  { shape: '波浪线', icon: '〰', say: '波浪线能变成水、云、小羊的毛', ids: ['wave-practice', 'rain', 'cloud', 'sheep'] },
+  { shape: '折线', icon: '⋀', say: '折线能变成闪电、山峰、小草', ids: ['zigzag-practice', 'lightning', 'mountain', 'crown'] },
+  { shape: '螺旋线', icon: '@', say: '螺旋线能变成蜗牛壳、棒棒糖', ids: ['spiral-practice', 'snail', 'lollipop'] },
+  { shape: 'S 形曲线', icon: 'S', say: 'S 线能变成天鹅脖子、小蛇', ids: ['curve-practice', 'swan', 'snake', 'duck'] },
+  { shape: '小圆点', icon: '·', say: '小圆点能变成眼睛、纽扣、雨点', ids: ['dot-practice', 'fish', 'ladybug', 'rain'] },
+].map((m) => ({ ...m, ws: m.ids.map(find).filter(Boolean) }));
+
+const tips = [
+  { t: '夸过程，不夸像不像', s: '说「这一笔从左边一口气画到了右边，真稳」，比「画得真像」更能让孩子愿意继续画。' },
+  { t: '一次只画一个', s: '每次陪画 10 到 15 分钟、一个作品就够了。孩子还想画是好事，不想画了也别硬拉着。' },
+  { t: '画的时候不打断', s: '画歪了、画错了都先忍住，等孩子画完再一起看。简笔画本来就没有标准答案。' },
+  { t: '让孩子当小老师', s: '看几遍动画以后，换孩子讲给你听：「先画一个大圆当脑袋」。讲得出来，才是真的学会了。' },
+  { t: '给画找一个用处', s: '画完剪下来贴到手抄报、做成贺卡、送给爷爷奶奶。有观众的画，孩子才画得起劲。' },
+  { t: '笔和纸比屏幕更重要', s: '屏幕上的动画只是示范。看完动画，一定让孩子在纸上画一遍，哪怕只是其中一两笔。' },
+];
+
+const title = '画画小课堂：儿童简笔画入门，10 个基本功练习';
+const description = '给 3-8 岁孩子的简笔画入门课：直线、波浪、折线、圆形、三角形、螺旋线等 10 个基本功练习，每个都能跟着描；再学会把基本形状变成太阳、房子、小动物。';
+---
+
+<BaseLayout title={title} description={description} path="learn/" current="learn" jsonld={{ '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: abs('learn/') }} image="og/default.png">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>画画小课堂</h1>
+      <p>所有简笔画都是用几种基本线条和形状拼出来的。把它们练稳了，想画什么都不慌。每个练习点进去都能看动画、在屏幕上跟着描。</p>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>第一课 · 10 个基本功</h2>
+        <a class="more" href={url('basics/')}>全部练习<Icon name="arrow-right" size={16} /></a>
+      </div>
+      <div class="lessons">
+        {lessons.map((l, i) => (
+          <a class="lesson" href={url(`how/${l.w.id}/`) + '#trace'}>
+            <span class="lesson-no">{i + 1}</span>
+            <span class="lesson-art"><Art work={l.w} pad={8} /></span>
+            <b>{l.w.name}</b>
+            <small>{l.say}</small>
+            <span class="lesson-go"><Icon name="hand" size={14} />跟一笔</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>第二课 · 一个形状变变变</h2>
+      <p class="lead">先看最左边的基本形状，再往右看：加上几笔，它就变成了熟悉的东西。</p>
+      <div class="morphs">
+        {morphs.map((m) => (
+          <div class="morph card">
+            <div class="morph-head"><span class="morph-icon" aria-hidden="true">{m.icon}</span><div><b>{m.shape}</b><small>{m.say}</small></div></div>
+            <div class="morph-row">
+              {m.ws.map((w, i) => (
+                <>
+                  {i > 0 && <span class="plus" aria-hidden="true">→</span>}
+                  <a href={url(`how/${w.id}/`)} title={`${w.name}简笔画`}><Art work={w} pad={6} /><small>{w.name}</small></a>
+                </>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>第三课 · 陪画小贴士（给家长）</h2>
+      <div class="tips">
+        {tips.map((t, i) => (
+          <div class="tip"><b>{i + 1}. {t.t}</b><p>{t.s}</p></div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>学完基本功，画什么？</h2>
+      <p class="lead">从难度「启蒙」的 3-5 步作品开始，每个大概 {minutesOf(4)} 分钟就能画完。</p>
+      <div class="cat-links" style="margin-top:14px">
+        <a href={url('all/')} style="--c:var(--yellow)">从最简单的作品开始</a>
+        <a href={url('quest/')}" style="--c:var(--pink)">去闯关</a>
+        <a href={url('guess/')}" style="--c:var(--purple-soft)">玩猜一猜</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  .lessons {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+  .lesson {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 12px 10px 10px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .lesson:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+  .lesson-no {
+    align-self: flex-start;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    background: var(--ink);
+    color: var(--yellow);
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .lesson-art { width: 100%; aspect-ratio: 1; display: grid; align-items: center; }
+  .lesson-art svg { width: 100%; max-height: 100%; }
+  .lesson b { font-size: 17px; }
+  .lesson small { color: var(--ink-3); font-size: 12px; min-height: 18px; }
+  .lesson-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 3px 10px;
+    background: var(--teal-soft);
+    border-radius: 999px;
+    color: #137066;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .morphs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .morph { padding: 16px; }
+  .morph-head { display: flex; align-items: center; gap: 12px; }
+  .morph-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    background: var(--yellow);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    font-size: 26px;
+    font-weight: 900;
+  }
+  .morph-head b { display: block; font-size: 18px; }
+  .morph-head small { color: var(--ink-2); font-size: 13px; }
+  .morph-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 2px dashed var(--line);
+  }
+  .morph-row a { flex: 1; min-width: 0; text-align: center; transition: transform 0.12s ease; }
+  .morph-row a:hover { transform: translateY(-3px); }
+  .morph-row svg { width: 100%; aspect-ratio: 1; }
+  .morph-row small { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .plus { flex: none; color: var(--ink-3); font-weight: 900; padding: 0 2px; }
+  .tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .tip { padding: 16px; background: #fff; border: 2px solid var(--ink); border-radius: var(--r); box-shadow: var(--shadow-sm); }
+  .tip b { font-size: 16px; }
+  .tip p { margin-top: 4px; color: var(--ink-2); font-size: 14px; }
+  @media (max-width: 1024px) { .lessons { grid-template-columns: repeat(4, 1fr); } .tips { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 900px) {
+    .lessons { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .morphs { grid-template-columns: 1fr; }
+    .tips { grid-template-columns: 1fr; }
+  }
+</style>

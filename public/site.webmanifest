@@ -1,0 +1,15 @@
+{
+  "name": "一笔画 Stroke Park · 分步简笔画教程",
+  "short_name": "一笔画",
+  "description": "给孩子的分步简笔画教程：描线动画、跟着画、涂色",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffaf0",
+  "theme_color": "#ffc94d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

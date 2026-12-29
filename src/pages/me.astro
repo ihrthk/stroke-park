@@ -1,0 +1,170 @@
+---
+// ============================================
+// 我的：/me/   等级、打卡、收藏、画过的、设置
+// ============================================
+import BaseLayout from '../components/BaseLayout.astro';
+import WorkCard from '../components/WorkCard.astro';
+import Icon from '../components/Icon.astro';
+import { WORKS } from '../data';
+import { SITE_NAME, abs, url } from '../lib/base';
+---
+
+<BaseLayout title="我的进度：等级、打卡、收藏和画过的作品" description="查看你的画画等级、连续打卡、收藏的作品和跟着画的得分。进度只保存在本机浏览器里。" path="me/" current="me" noindex jsonld={{ '@context': 'https://schema.org', '@type': 'WebPage', name: '我的进度', url: abs('me/') }}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>我的</h1>
+      <p>这里记录你画过的每一张。进度只保存在这台设备的浏览器里，不会上传。</p>
+    </header>
+
+    <section class="me-top">
+      <div class="card me-level">
+        <div class="me-badge" id="me-badge">Lv.1</div>
+        <div>
+          <h2 id="me-title">小画虫</h2>
+          <p class="me-xp"><b id="me-xp">0</b> 经验</p>
+          <div class="me-bar"><i id="me-bar"></i></div>
+          <p class="me-next" id="me-next"></p>
+        </div>
+      </div>
+      <div class="card me-streak">
+        <span class="me-flame"><Icon name="flame" size={26} /></span>
+        <div><h2><b id="me-streak">0</b> 天连续打卡</h2><p id="me-streak-txt">看教程、跟着画、涂色都算打卡</p></div>
+        <div class="heat" id="me-heat" aria-label="最近 12 周的打卡情况"></div>
+      </div>
+      <div class="card me-nums">
+        <div><b id="n-stars">0</b><span>星星</span></div>
+        <div><b id="n-trace">0</b><span>跟着画过</span></div>
+        <div><b id="n-watch">0</b><span>看过教程</span></div>
+        <div><b id="n-guess">0</b><span>猜一猜最佳</span></div>
+      </div>
+    </section>
+
+    <section class="section me-block" id="me-resume-block" hidden>
+      <div class="section-head"><h2>接着画</h2></div>
+      <div class="works-grid" data-pick="resume"></div>
+    </section>
+
+    <section class="section me-block" id="me-trace-block" hidden>
+      <div class="section-head"><h2>我跟着画过的</h2><span class="pill">按得分从高到低</span></div>
+      <div class="works-grid" data-pick="trace"></div>
+    </section>
+
+    <section class="section me-block" id="me-watched-block" hidden>
+      <div class="section-head"><h2>看过的教程</h2></div>
+      <div class="works-grid" data-pick="watched"></div>
+    </section>
+
+    <section class="section me-block" id="me-fav-block" hidden>
+      <div class="section-head"><h2>我的收藏</h2></div>
+      <div class="works-grid" data-pick="fav"></div>
+    </section>
+
+    <div class="me-empty card" id="me-empty">
+      <b>还没有记录</b>
+      <p>去挑一个喜欢的作品，看完动画或者在屏幕上描一遍，这里就会开始记录。</p>
+      <a class="btn btn-primary" href={url('all/')}>去看作品大全<Icon name="arrow-right" size={16} /></a>
+    </div>
+
+    <section class="section">
+      <h2>设置</h2>
+      <div class="card me-opts">
+        <label class="opt"><span><b>音效</b><small>画完一笔的「叮」</small></span><input type="checkbox" data-opt="sound" /><i></i></label>
+        <label class="opt"><span><b>自动朗读步骤</b><small>每一步读给孩子听</small></span><input type="checkbox" data-opt="read" /><i></i></label>
+        <label class="opt"><span><b>辅助线</b><small>画布上的十字线</small></span><input type="checkbox" data-opt="grid" /><i></i></label>
+        <label class="opt"><span><b>大字号</b><small>全站文字放大一号</small></span><input type="checkbox" data-opt="bigText" /><i></i></label>
+        <div class="opt"><span><b>播放速度</b><small>默认的速度</small></span>
+          <span class="seg" role="group" aria-label="播放速度">
+            {[0.5, 1, 1.5, 2].map((s) => <button type="button" class="seg-btn" data-speed-opt={s}>{s}x</button>)}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>换设备、换浏览器</h2>
+      <div class="card me-copy">
+        <p>进度只保存在本机。想搬到别的手机或电脑上，点「复制进度码」，在那台设备上粘贴并恢复。</p>
+        <div class="me-copy-row">
+          <button class="btn btn-sm" type="button" id="me-export"><Icon name="link" size={16} />复制进度码</button>
+          <input id="me-import" type="text" placeholder="把进度码粘贴到这里" aria-label="粘贴进度码" />
+          <button class="btn btn-sm btn-teal" type="button" id="me-restore">恢复</button>
+        </div>
+        <button class="btn btn-sm me-clear" type="button" id="me-clear"><Icon name="trash" size={16} />清空全部进度</button>
+      </div>
+    </section>
+
+    <!-- 所有作品的卡片先放在这里，脚本按进度分到上面的区块 -->
+    <div id="me-pool" hidden aria-hidden="true">{WORKS.map((w) => <WorkCard work={w} lazy />)}</div>
+  </div>
+
+  <script>
+    import { initMe } from '../scripts/me';
+    initMe();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .page-head { padding: 26px 0 18px; }
+  .page-head h1 { font-size: clamp(28px, 4.4vw, 44px); font-weight: 900; }
+  .page-head p { max-width: 640px; margin-top: 6px; color: var(--ink-2); }
+  .me-top { display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; gap: 14px; align-items: stretch; }
+  .me-level { display: flex; align-items: center; gap: 16px; padding: 18px; }
+  .me-badge {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 74px;
+    height: 74px;
+    background: var(--yellow);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    box-shadow: 2px 2px 0 var(--ink);
+    font-family: var(--round);
+    font-size: 22px;
+    font-weight: 900;
+    transform: rotate(-6deg);
+  }
+  .me-level h2 { font-size: 24px; }
+  .me-xp { color: var(--ink-2); font-size: 14px; }
+  .me-bar { height: 12px; margin-top: 6px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; overflow: hidden; }
+  .me-bar i { display: block; width: 0; height: 100%; background: var(--brand); transition: width 0.5s ease; }
+  .me-next { margin-top: 4px; color: var(--ink-3); font-size: 12px; }
+  .me-streak { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 18px; }
+  .me-flame { display: grid; place-items: center; width: 50px; height: 50px; background: var(--brand-soft); color: var(--brand-dark); border: 2px solid var(--ink); border-radius: 50%; }
+  .me-streak h2 { font-size: 20px; }
+  .me-streak p { color: var(--ink-3); font-size: 12px; }
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 10px); gap: 3px; width: 100%; margin-top: 4px; }
+  .heat i { width: 10px; height: 10px; border-radius: 3px; background: #eee9dd; }
+  .heat i.on { background: var(--brand); }
+  .heat i.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .me-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px; }
+  .me-nums div { display: flex; flex-direction: column; justify-content: center; padding: 8px 10px; background: #f6f7fb; border-radius: 14px; }
+  .me-nums b { font-family: var(--round); font-size: 26px; font-weight: 900; line-height: 1.1; }
+  .me-nums span { color: var(--ink-3); font-size: 12px; }
+  .me-empty { max-width: 520px; margin: 0 auto; padding: 28px 22px; text-align: center; }
+  .me-empty b { font-size: 20px; }
+  .me-empty p { margin: 6px 0 16px; color: var(--ink-2); font-size: 14px; }
+  .me-empty[hidden] { display: none; }
+  .me-opts { display: grid; gap: 4px; padding: 8px 18px; }
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 2px solid var(--paper-2); cursor: pointer; }
+  .opt:last-child { border-bottom: 0; }
+  .opt b { display: block; font-size: 15px; }
+  .opt small { color: var(--ink-3); font-size: 12px; }
+  .opt input[type='checkbox'] { position: absolute; opacity: 0; pointer-events: none; }
+  .opt > i { position: relative; flex: none; width: 50px; height: 28px; background: #e3e6ee; border: 2px solid var(--ink); border-radius: 999px; transition: background-color 0.15s ease; }
+  .opt > i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; background: #fff; border: 2px solid var(--ink); border-radius: 50%; transition: transform 0.15s ease; }
+  .opt input:checked + i { background: var(--teal); }
+  .opt input:checked + i::after { transform: translateX(22px); }
+  .opt input:focus-visible + i { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .me-copy { padding: 16px 18px; }
+  .me-copy p { color: var(--ink-2); font-size: 14px; }
+  .me-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .me-copy-row input { flex: 1; min-width: 200px; min-height: 38px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 999px; font-size: 13px; }
+  .me-clear { margin-top: 12px; color: var(--danger); }
+  #me-pool[hidden] { display: none; }
+  @media (max-width: 1024px) { .me-top { grid-template-columns: 1fr 1fr; } .me-nums { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 900px) {
+    .me-top { grid-template-columns: 1fr; }
+    .me-nums { grid-template-columns: 1fr 1fr; }
+  }
+</style>

@@ -1,0 +1,330 @@
+---
+// ============================================
+// 作品页：看着画 / 跟着画 / 涂一涂 / 写一写
+// ============================================
+import BaseLayout from '../../components/BaseLayout.astro';
+import Art from '../../components/Art.astro';
+import Icon from '../../components/Icon.astro';
+import WorkCard from '../../components/WorkCard.astro';
+import { WORKS, WORK_MAP, related } from '../../data';
+import type { Work } from '../../data/kit';
+import { CATEGORY_MAP, CATEGORIES, DIFFICULTY } from '../../data/categories';
+import { ORIGIN, abs, artUrl, minutesOf, url, workUrl } from '../../lib/base';
+import '../draw.css';
+
+export function getStaticPaths() {
+  return WORKS.map((w) => ({ params: { id: w.id }, props: { work: w } }));
+}
+
+interface Props {
+  work: Work;
+}
+
+const { work } = Astro.props;
+const cat = CATEGORY_MAP[work.category];
+const diff = DIFFICULTY[work.difficulty];
+const rel = related(work, 8);
+const others = CATEGORIES.filter((c) => c.id !== work.category);
+const idx = WORKS.findIndex((w) => w.id === work.id);
+const prevW = WORKS[idx - 1];
+const nextW = WORKS[idx + 1];
+const steps = work.steps.length;
+const mins = minutesOf(steps);
+
+const title = `${work.name}简笔画：${steps}步画${work.name}（带一笔一画动画）`;
+const description = `${work.name}简笔画分${steps}步画，${work.desc}。每一笔都有描线动画、语音朗读，还能在手机上跟着描、涂色、打印涂色卡。免费不用注册。`;
+
+const faq = [
+  { q: `${work.name}简笔画怎么画才像？`, a: `先画最大的那个形状（比如${work.steps[0].tip.replace(/^先?画一个?/, '')}），再往上加小零件。位置拿不准时，点开画布右上角的「辅助线」，对照十字线找位置。` },
+  { q: `${work.name}简笔画一共几步？`, a: `一共 ${steps} 步，大约 ${mins} 分钟。点「播放」会一笔一笔自动画给你看，也可以点下面的步骤小图，直接跳到任何一步。` },
+  { q: '孩子画歪了怎么办？', a: '简笔画没有标准答案，歪一点反而更可爱。多用「跟着画」里的描红练几次，手稳了自然就准了。' },
+];
+
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: `${work.name}简笔画`,
+    description: `${work.name}简笔画，${work.desc}，${steps}步画完。`,
+    image: abs(`og/${work.category}.png`),
+    totalTime: `PT${mins}M`,
+    estimatedCost: { '@type': 'MonetaryAmount', currency: 'CNY', value: '0' },
+    supply: [{ '@type': 'HowToSupply', name: '一支笔' }, { '@type': 'HowToSupply', name: '一张纸' }],
+    tool: { '@type': 'HowToTool', name: '手机或电脑（看动画用）' },
+    step: work.steps.map((s, i) => ({
+      '@type': 'HowToStep',
+      position: i + 1,
+      name: `第 ${i + 1} 步：${s.tip}`,
+      text: `${s.tip}。${s.detail ?? ''}`,
+      url: abs(workUrl(work.id)) + `#step-${i + 1}`,
+      image: abs(artUrl(work.id, i + 1)),
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '首页', item: abs('') },
+      { '@type': 'ListItem', position: 2, name: cat.seo, item: abs(work.category + '/') },
+      { '@type': 'ListItem', position: 3, name: `${work.name}简笔画`, item: abs(workUrl(work.id)) },
+    ],
+  },
+];
+
+const json = JSON.stringify(work).replace(/</g, '\\u003c');
+---
+
+<BaseLayout title={title} description={description} path={workUrl(work.id)} jsonld={jsonld} image={`og/${work.category}.png`}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="位置">
+      <a href={url('')}>首页</a><span>/</span>
+      <a href={url(work.category + '/')}>{cat.seo}</a><span>/</span>
+      <b aria-current="page">{work.name}</b>
+    </nav>
+
+    <header class="work-head">
+      <div>
+        <h1>{work.name}简笔画</h1>
+        <p class="sub">
+          <span class="py">{work.pinyin}</span>
+          <span class="tag" style={`--tag-bg:${cat.color}33;--tag-fg:${cat.color}`}>{cat.name}</span>
+          <span class="tag">{diff.label} <span class="stars">{diff.stars}</span></span>
+          <span>{steps} 步 · 约 {mins} 分钟</span>
+        </p>
+        <p class="desc">{work.desc}。</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-sm" type="button" data-fav={work.id} aria-pressed="false"><Icon name="heart" size={16} />收藏</button>
+        <button class="btn btn-sm" type="button" data-share><Icon name="share" size={16} />分享</button>
+        <button class="btn btn-sm" type="button" data-print="steps"><Icon name="print" size={16} />打印</button>
+      </div>
+    </header>
+
+    <div class="studio">
+      <div class="studio-main">
+        <div class="tabs" role="tablist" aria-label="玩法">
+          <button class="tab" role="tab" id="tabbtn-watch" aria-controls="panel-watch" aria-selected="true" data-tab="watch"><Icon name="play" size={18} />看着画</button>
+          <button class="tab" role="tab" id="tabbtn-trace" aria-controls="panel-trace" aria-selected="false" data-tab="trace"><Icon name="hand" size={18} />跟着画</button>
+          <button class="tab" role="tab" id="tabbtn-paint" aria-controls="panel-paint" aria-selected="false" data-tab="paint"><Icon name="palette" size={18} />涂一涂</button>
+          {work.hanzi && <button class="tab" role="tab" id="tabbtn-hanzi" aria-controls="panel-hanzi" aria-selected="false" data-tab="hanzi"><Icon name="quill" size={18} />写一写</button>}
+        </div>
+
+        <!-- ========== 看着画 ========== -->
+        <section class="panel" id="panel-watch" role="tabpanel" aria-labelledby="tabbtn-watch">
+          <div class="m-tip" aria-live="polite"><b id="m-step-now">第 1 步</b><span id="m-tip">{work.steps[0].tip}</span></div>
+          <div class="canvas-card" id="watch-card">
+            <span class="tape" aria-hidden="true"></span>
+            <svg id="player" class="stage-svg" role="img" aria-label={`${work.name}简笔画分步动画`}></svg>
+            <div class="canvas-tools">
+              <button class="tool" type="button" data-toggle="grid" aria-pressed="false" title="显示辅助十字线"><Icon name="grid9" size={16} />辅助线</button>
+              <button class="tool" type="button" data-toggle="ghost" aria-pressed="false" title="把后面几步淡淡地显示出来"><Icon name="eye" size={16} />看后面几步</button>
+            </div>
+            <div class="done-badge" id="done-badge" hidden><Icon name="check" size={18} />画完了！</div>
+          </div>
+
+          <div class="transport">
+            <button class="btn btn-icon" type="button" data-cmd="prev" aria-label="上一步" title="上一步"><Icon name="prev" size={22} /></button>
+            <button class="btn btn-icon btn-primary btn-play" type="button" data-cmd="toggle" data-playing="false" aria-label="播放或暂停" title="播放 / 暂停">
+              <span class="ic-play"><Icon name="play" size={28} /></span><span class="ic-pause"><Icon name="pause" size={28} /></span>
+            </button>
+            <button class="btn btn-icon" type="button" data-cmd="next" aria-label="下一步" title="下一步"><Icon name="next" size={22} /></button>
+            <button class="btn btn-icon" type="button" data-cmd="replay" aria-label="从头再画一次" title="从头再画一次"><Icon name="replay" size={20} /></button>
+            <div class="speed" role="group" aria-label="速度">
+              {[0.5, 1, 1.5, 2].map((s) => <button type="button" class="spd" data-speed={s} aria-pressed={s === 1}>{s}x</button>)}
+            </div>
+            <button class="tool" type="button" data-toggle="read" aria-pressed="false" title="读出每一步的提示"><Icon name="sound" size={18} />读给我听</button>
+            <button class="tool tool-icon" type="button" data-toggle="sound" aria-pressed="true" title="音效"><Icon name="speed" size={18} /></button>
+          </div>
+
+          <ol class="steps-strip" id="steps-strip" aria-label="全部步骤">
+            {work.steps.map((s, i) => (
+              <li>
+                <button type="button" class="step-cell" data-step={i} id={`step-${i + 1}`} aria-label={`第 ${i + 1} 步：${s.tip}`}>
+                  <Art work={work} upto={i + 1} pad={8} />
+                  <span class="n">{i + 1}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <!-- ========== 跟着画 ========== -->
+        <section class="panel" id="panel-trace" role="tabpanel" aria-labelledby="tabbtn-trace" hidden>
+          <div class="mode-row">
+            <div class="seg" role="group" aria-label="跟着画的方式">
+              <button type="button" class="seg-btn" data-tmode="copy" aria-pressed="true">照着描</button>
+              <button type="button" class="seg-btn" data-tmode="blind" aria-pressed="false">不看底稿</button>
+            </div>
+            <span class="trace-pos" id="trace-pos">第 1 笔 / 共 {steps} 笔</span>
+          </div>
+          <div class="canvas-card" id="trace-card">
+            <span class="tape" aria-hidden="true"></span>
+            <div class="stage" id="trace-stage">
+              <svg id="trace-guide" class="stage-svg guide" viewBox="-3 -3 106 106" aria-hidden="true"></svg>
+            </div>
+            <div class="ref-chip" id="trace-ref" hidden><Art work={work} pad={6} /><span>照这个画</span></div>
+            <div class="score-card" id="score-card" hidden>
+              <div class="score-num"><b id="score-num">0</b><span>分</span></div>
+              <div class="score-stars" id="score-stars" aria-label="星级"></div>
+              <p class="score-verdict" id="score-verdict"></p>
+              <div class="bars">
+                <div><span>画全了</span><i><b id="bar-cov"></b></i><em id="pct-cov">0%</em></div>
+                <div><span>画准了</span><i><b id="bar-acc"></b></i><em id="pct-acc">0%</em></div>
+              </div>
+              <div class="score-actions">
+                <button class="btn btn-sm" type="button" data-tcmd="retry"><Icon name="replay" size={16} />再画一次</button>
+                <button class="btn btn-sm btn-primary" type="button" data-tcmd="next"><span id="trace-next-label">下一笔</span><Icon name="arrow-right" size={16} /></button>
+              </div>
+            </div>
+            <div class="trace-hint" id="trace-hint">沿着浅色的线，一笔画下来</div>
+          </div>
+          <div class="transport">
+            <button class="btn btn-sm" type="button" data-tcmd="undo"><Icon name="undo" size={16} />撤销一笔</button>
+            <button class="btn btn-sm" type="button" data-tcmd="clear"><Icon name="trash" size={16} />清空</button>
+            <button class="btn btn-sm" type="button" data-tcmd="skip" id="trace-skip"><Icon name="arrow-right" size={16} />跳过这一笔</button>
+            <button class="btn btn-sm btn-primary" type="button" data-tcmd="finish" id="trace-finish" hidden><Icon name="check" size={16} />我画好了</button>
+          </div>
+        </section>
+
+        <!-- ========== 涂一涂 ========== -->
+        <section class="panel" id="panel-paint" role="tabpanel" aria-labelledby="tabbtn-paint" hidden>
+          <div class="canvas-card paint-card" id="paint-card"><span class="tape" aria-hidden="true"></span></div>
+          <div class="palette" id="palette" role="group" aria-label="颜色">
+            <label class="swatch custom" title="自定义颜色"><input type="color" value="#ff6b4a" id="custom-color" aria-label="自定义颜色" /><Icon name="plus" size={16} /></label>
+          </div>
+          <div class="transport">
+            <button class="btn btn-sm" type="button" data-pcmd="undo"><Icon name="undo" size={16} />撤销</button>
+            <button class="btn btn-sm" type="button" data-pcmd="eraser" aria-pressed="false"><Icon name="eraser" size={16} />橡皮</button>
+            <button class="btn btn-sm" type="button" data-pcmd="clear"><Icon name="trash" size={16} />清空</button>
+            <button class="btn btn-sm" type="button" data-pcmd="save"><Icon name="download" size={16} />保存图片</button>
+            <button class="btn btn-sm btn-primary" type="button" data-print="color"><Icon name="print" size={16} />打印涂色卡</button>
+          </div>
+        </section>
+
+        <!-- ========== 写一写 ========== -->
+        {work.hanzi && (
+          <section class="panel" id="panel-hanzi" role="tabpanel" aria-labelledby="tabbtn-hanzi" hidden>
+            <div class="hanzi-grid">
+              {[...work.hanzi].map((ch) => (
+                <div class="hanzi-item">
+                  <div class="hanzi-target" data-char={ch}></div>
+                  <div class="hanzi-btns">
+                    <button class="btn btn-sm" type="button" data-hcmd="animate" data-char={ch}><Icon name="play" size={16} />看笔顺</button>
+                    <button class="btn btn-sm btn-yellow" type="button" data-hcmd="quiz" data-char={ch}><Icon name="pencil" size={16} />我来写</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p class="panel-note">画完{work.name}，顺便把「{work.hanzi}」字也写一写。点「我来写」后，按浅色轮廓的笔画顺序写。</p>
+          </section>
+        )}
+      </div>
+
+      <aside class="studio-side">
+        <div class="side-card step-card" id="side-card">
+          <div class="step-count"><span id="step-now">第 1 步</span> / 共 {steps} 步</div>
+          <h2 class="step-tip" id="step-tip">{work.steps[0].tip}</h2>
+          <p class="step-detail" id="step-detail">{work.steps[0].detail}</p>
+          <div class="step-fig" id="step-fig"><Art work={work} upto={1} pad={6} /></div>
+          <p class="step-cap">这一笔划完是这样</p>
+          <div class="side-nav">
+            <button class="btn btn-sm" type="button" data-cmd="prev"><Icon name="arrow-left" size={16} />上一步</button>
+            <button class="btn btn-sm btn-primary" type="button" data-cmd="next">下一步<Icon name="arrow-right" size={16} /></button>
+          </div>
+        </div>
+
+        <div class="side-card">
+          <h3><Icon name="trophy" size={18} />我的记录</h3>
+          <ul class="rec">
+            <li><span>看教程</span><b id="rec-watched">还没看过</b></li>
+            <li><span>跟着画</span><b id="rec-trace">还没画过</b></li>
+            <li><span>涂色</span><b id="rec-paint">还没涂过</b></li>
+          </ul>
+          <button class="btn btn-sm btn-block" type="button" data-goto="trace"><Icon name="hand" size={16} />轮到我画了</button>
+        </div>
+
+        <div class="side-card">
+          <h3><Icon name="download" size={18} />带走这张画</h3>
+          <div class="dl">
+            <button class="btn btn-sm" type="button" data-dl="svg"><Icon name="download" size={16} />线稿 SVG</button>
+            <button class="btn btn-sm" type="button" data-dl="png"><Icon name="download" size={16} />线稿 PNG</button>
+            <button class="btn btn-sm" type="button" data-print="steps"><Icon name="print" size={16} />分步卡片</button>
+            <button class="btn btn-sm" type="button" data-print="color"><Icon name="print" size={16} />涂色卡</button>
+          </div>
+        </div>
+
+        {work.fact && (
+          <div class="side-card fact">
+            <h3><Icon name="bulb" size={18} />画完讲给孩子听</h3>
+            <p>{work.fact}</p>
+          </div>
+        )}
+      </aside>
+    </div>
+
+    <nav class="pager" aria-label="上一个、下一个">
+      {prevW ? <a class="pager-link" href={url(workUrl(prevW.id))}><Icon name="arrow-left" size={18} /><span><small>上一个</small><b>{prevW.name}简笔画</b></span></a> : <span></span>}
+      {nextW ? <a class="pager-link next" href={url(workUrl(nextW.id))}><span><small>下一个</small><b>{nextW.name}简笔画</b></span><Icon name="arrow-right" size={18} /></a> : <span></span>}
+    </nav>
+
+    <section class="section text-steps">
+      <h2>{work.name}简笔画步骤图（文字版）</h2>
+      <p class="lead">下面是{work.name}简笔画的 {steps} 个步骤，照着序号一步一步画就行。看不懂的地方回到上面的动画，点对应的步骤小图。</p>
+      <ol class="tsteps">
+        {work.steps.map((s, i) => (
+          <li id={`how-${i + 1}`}>
+            <img src={url(artUrl(work.id, i + 1))} width="160" height="160" loading="lazy" alt={`${work.name}简笔画第 ${i + 1} 步：${s.tip}`} />
+            <div><b>第 {i + 1} 步</b><span>{s.tip}。</span>{s.detail && <em>{s.detail}</em>}</div>
+          </li>
+        ))}
+      </ol>
+      {work.fact && <p class="fact-line"><Icon name="bulb" size={18} />{work.fact}</p>}
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>{cat.name}简笔画 · 换一个画</h2>
+        <a class="more" href={url(work.category + '/')}>{cat.seo}大全<Icon name="arrow-right" size={16} /></a>
+      </div>
+      <div class="works-grid">{rel.map((w) => <WorkCard work={w} />)}</div>
+    </section>
+
+    <section class="section">
+      <h2>常见问题</h2>
+      <div class="faq">
+        {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>其它分类的简笔画</h2>
+      <div class="cat-links">
+        {others.map((c) => <a href={url(c.id + '/')} style={`--c:${c.color}`}><Icon name="arrow-right" size={14} />{c.seo}</a>)}
+      </div>
+    </section>
+  </div>
+
+  <!-- 打印专用区域 -->
+  <section class="print-only" id="print-steps" aria-hidden="true">
+    <h1>{work.name}简笔画 · 分步卡片</h1>
+    <p>{work.pinyin} · 共 {steps} 步 · 来自「一笔画 Stroke Park」{ORIGIN.replace('https://', '')}{url('')}</p>
+    <div class="print-grid">
+      {work.steps.map((s, i) => (
+        // 步骤图不重复画一遍：打印前由脚本从上方步骤小图里复制过来
+        <figure><span class="print-fig" data-print-fig={i}></span><figcaption><b>{i + 1}</b> {s.tip}{s.detail && <small>{s.detail}</small>}</figcaption></figure>
+      ))}
+    </div>
+    <p class="print-tip">小提示：画歪了也没关系，简笔画没有标准答案。</p>
+  </section>
+  <section class="print-only" id="print-color" aria-hidden="true">
+    <h1>{work.name}涂色卡</h1>
+    <div class="print-big"><Art work={work} pad={3} /></div>
+    <p>涂上你喜欢的颜色 · 来自「一笔画 Stroke Park」</p>
+  </section>
+
+  <script type="application/json" id="work-data" set:html={json} />
+  <script>
+    import { initDraw } from '../../scripts/draw';
+    initDraw();
+  </script>
+</BaseLayout>

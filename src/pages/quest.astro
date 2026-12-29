@@ -1,0 +1,259 @@
+---
+// ============================================
+// 画画闯关：/quest/
+// ============================================
+import BaseLayout from '../components/BaseLayout.astro';
+import Art from '../components/Art.astro';
+import Icon from '../components/Icon.astro';
+import { WORKS } from '../data';
+import { buildQuests, stationOf } from '../lib/quests';
+import { DIFFICULTY } from '../data/categories';
+import { abs, url } from '../lib/base';
+
+const quests = buildQuests(WORKS);
+const stations = new Map<number, { no: number; title: string; quests: typeof quests }>();
+for (const q of quests) {
+  const s = stationOf(q.n, quests.length);
+  if (!stations.has(s.no)) stations.set(s.no, { no: s.no, title: s.title, quests: [] });
+  stations.get(s.no)!.quests.push(q);
+}
+const title = `画画闯关：${quests.length} 关，跟着画拿星星，一路升级`;
+const description = `把 ${quests.length - 0} 个简笔画作品做成 ${quests.length} 个关卡，每关 4 个作品。跟着描拿到星星就能过关，从「小画虫」一路升到「传奇画神」。`;
+---
+
+<BaseLayout title={title} description={description} path="quest/" current="quest" jsonld={{ '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: abs('quest/') }} image="og/default.png">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>画画闯关</h1>
+      <p>每一关有 4 个作品，把它们「跟着画」一遍，每个拿到至少 1 颗星就算过关。一共 {quests.length} 关，看看你能走到哪一站。</p>
+    </header>
+
+    <div class="quest-progress card">
+      <div class="qp-text"><b><span id="q-passed">0</span> / {quests.length} 关</b><span id="q-next">从第 1 关开始</span></div>
+      <div class="qp-bar"><i id="q-bar"></i></div>
+      <a class="btn btn-sm btn-primary" href="#quest-1" id="q-continue">开始闯关<Icon name="arrow-right" size={16} /></a>
+    </div>
+
+    {[...stations.values()].map((s) => (
+      <section class="station">
+        <h2><span class="station-no">第 {s.no} 站</span>{s.title}</h2>
+        <ol class="quests">
+          {s.quests.map((q) => (
+            <li class="quest card" id={`quest-${q.n}`} data-quest data-ids={q.works.map((w) => w.id).join(',')}>
+              <span class="q-no">{q.n}</span>
+              <div class="q-works">
+                {q.works.map((w) => (
+                  <a href={url(`how/${w.id}/`) + '#trace'} data-qwork={w.id} title={`${w.name}简笔画，${DIFFICULTY[w.difficulty].label}`}>
+                    <Art work={w} pad={6} />
+                    <b>{w.name}</b>
+                    <small class="stars">{DIFFICULTY[w.difficulty].stars}</small>
+                  </a>
+                ))}
+              </div>
+              <div class="q-side"><span class="q-state" data-qstate>还没开始</span></div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+
+    <section class="section">
+      <h2>闯关小规则</h2>
+      <ul class="rules">
+        <li><Icon name="star" size={18} />跟着画得分 50 以上得 1 颗星，75 以上 2 颗，90 以上 3 颗。</li>
+        <li><Icon name="check" size={18} />一关里 4 个作品都有星星，就算过关，自动进入下一关。</li>
+        <li><Icon name="flame" size={18} />每拿一次星都会涨经验，经验够了称号就会升级。</li>
+        <li><Icon name="info" size={18} />进度保存在这台设备的浏览器里，清空浏览器数据后会丢失。</li>
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  .page-head {
+    padding: 26px 0 18px;
+  }
+  .page-head h1 {
+    font-size: clamp(28px, 4.4vw, 44px);
+    font-weight: 900;
+  }
+  .page-head p {
+    max-width: 720px;
+    margin-top: 6px;
+    color: var(--ink-2);
+  }
+  .quest-progress {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+  }
+  .qp-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+  .qp-text span {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+  .qp-bar {
+    flex: 1;
+    height: 16px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: repeating-linear-gradient(135deg, #fff 0 8px, #f3f4f8 8px 16px);
+    overflow: hidden;
+  }
+  .qp-bar i {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--brand);
+    transition: width 0.6s ease;
+  }
+  .station {
+    padding-top: 34px;
+    scroll-margin-top: 80px;
+  }
+  .station h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 24px;
+  }
+  .station-no {
+    padding: 2px 10px;
+    background: var(--yellow);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .quests {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .quest {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 14px 14px 16px;
+    scroll-margin-top: 90px;
+  }
+  .q-no {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    background: #f1f2f6;
+    border-radius: 50%;
+    font-weight: 900;
+    font-size: 17px;
+  }
+  .q-works {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .q-works a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 4px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    text-align: center;
+  }
+  .q-works a:hover {
+    border-color: var(--ink);
+    background: var(--yellow-soft);
+  }
+  .q-works svg {
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .q-works b {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .q-works .stars {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .q-works a .got {
+    display: none;
+    color: var(--brand-dark);
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  .q-works a.is-done .stars {
+    display: none;
+  }
+  .q-works a.is-done .got {
+    display: inline;
+  }
+  .q-side {
+    flex: none;
+  }
+  .q-state {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #f1f2f6;
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .quest.is-doing .q-state {
+    background: var(--yellow);
+    color: var(--ink);
+  }
+  .quest.is-passed .q-state {
+    background: var(--teal);
+    color: #fff;
+  }
+  .quest.is-passed .q-no {
+    background: var(--teal);
+    color: #fff;
+  }
+  .quest.is-doing {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+  }
+  .rules {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+    color: var(--ink-2);
+  }
+  .rules li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  @media (max-width: 900px) {
+    .quest-progress {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .quest {
+      flex-wrap: wrap;
+    }
+    .q-side {
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { initQuest } from '../scripts/quest';
+  initQuest();
+</script>

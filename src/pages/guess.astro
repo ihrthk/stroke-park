@@ -1,0 +1,220 @@
+---
+// ============================================
+// 猜一猜：/guess/   只看前几笔，猜画的是什么
+// ============================================
+import BaseLayout from '../components/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { WORKS, byCategory } from '../data';
+import { abs, url } from '../lib/base';
+
+// 题库：每个作品一题，3 个干扰项优先从同分类里挑
+const shuffle = <T,>(a: T[]) => {
+  for (let i = a.length - 1; i > 0; i--) { const j = (i * 2654435761 + a.length * 97) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+const pool = WORKS.filter((w) => w.category !== 'basics');
+const bank = shuffle(pool).map((w, i) => {
+  const mates = byCategory(w.category).filter((x) => x.id !== w.id);
+  const opts = [w.name];
+  for (const m of shuffle([...mates])) { if (opts.length >= 4) break; if (!opts.includes(m.name)) opts.push(m.name); }
+  for (const m of shuffle([...pool])) { if (opts.length >= 4) break; if (!opts.includes(m.name)) opts.push(m.name); }
+  return { id: w.id, name: w.name, steps: w.steps.map((s) => ({ d: s.d, tip: s.tip })), options: shuffle(opts).slice(0, 4), seed: i };
+});
+const title = '猜一猜画的是什么：看前几笔抢答的简笔画游戏';
+const description = `一个简笔画小游戏：动画一笔一笔画出${bank.length} 种东西里的一个，只看前几笔，你能猜到是什么吗？越早猜对分越高，10 题一轮，全家一起抢答。`;
+---
+
+<BaseLayout title={title} description={description} path="guess/" current="guess" jsonld={{ '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: abs('guess/') }} image="og/default.png">
+  <div class="wrap guess">
+    <header class="page-head">
+      <h1>猜一猜画的是什么</h1>
+      <p>动画会一笔一笔画出一样东西，看前几笔就猜猜是什么。越早猜对分越高，10 题一轮。</p>
+    </header>
+
+    <div class="guess-main">
+      <div class="canvas-card guess-card" id="guess-card">
+        <span class="tape" aria-hidden="true"></span>
+        <span class="guess-step" id="g-step">第 1 / 10 题</span>
+        <span class="guess-score">得分 <b id="g-score">0</b></span>
+        <svg id="guess-player" class="stage-svg" role="img" aria-label="正在一笔一笔画出来的简笔画"></svg>
+        <div class="guess-pen" id="g-pen" aria-live="polite"></div>
+      </div>
+
+      <div class="guess-side">
+        <div class="card g-start" id="g-start">
+          <h2>准备好了吗？</h2>
+          <p>一共 10 题。每答对一题得 10 分，再加上「剩下没画的笔数 × 2」的奖励分；答错一次扣 2 分。</p>
+          <button class="btn btn-primary btn-block" type="button" id="g-go"><Icon name="play" size={18} />开始猜</button>
+        </div>
+
+        <div class="g-options" id="g-options" hidden aria-label="选项">
+          {(bank[0]?.options ?? []).map((_, i) => <button class="g-opt" type="button" data-opt={i}></button>)}
+        </div>
+        <p class="g-feedback" id="g-feedback" aria-live="polite"></p>
+        <button class="btn btn-block" type="button" id="g-skip" hidden>画慢了，直接看答案<Icon name="arrow-right" size={16} /></button>
+
+        <div class="card g-result" id="g-result" hidden>
+          <h2>这一轮结束啦</h2>
+          <p class="g-big">答对 <b id="g-correct">0</b> / 10 题</p>
+          <p class="g-big">得分 <b id="g-total">0</b></p>
+          <p class="g-best" id="g-best"></p>
+          <div class="g-learn" id="g-learn"></div>
+          <button class="btn btn-primary btn-block" type="button" id="g-again"><Icon name="replay" size={18} />再来一轮</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="section">
+      <h2>怎么玩更好玩？</h2>
+      <ul class="g-rules">
+        <li><Icon name="user" size={18} />两个人以上：一人抢答，猜对的人得一分，猜错了换下一个人猜。</li>
+        <li><Icon name="pencil" size={18} />猜完以后，点「学画这个」，照着动画自己画一遍。</li>
+        <li><Icon name="sparkle" size={18} />想难一点：规定前 3 笔之内必须猜，不许往后看。</li>
+      </ul>
+    </section>
+  </div>
+
+  <script type="application/json" id="guess-data" set:html={JSON.stringify(bank).replace(/</g, '\\u003c')} />
+  <script>
+    import { initGuess } from '../scripts/guess';
+    initGuess();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .guess-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 22px;
+    align-items: start;
+  }
+  .guess-card {
+    aspect-ratio: 1;
+    max-width: 560px;
+  }
+  .guess-step,
+  .guess-score {
+    position: absolute;
+    top: 12px;
+    z-index: 2;
+    padding: 5px 12px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .guess-step { left: 12px; }
+  .guess-score { right: 12px; }
+  .guess-score b { color: var(--brand-dark); font-size: 15px; }
+  .guess-pen {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(34, 37, 46, 0.8);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .guess-side {
+    display: grid;
+    gap: 12px;
+    position: sticky;
+    top: 80px;
+  }
+  .g-start,
+  .g-result {
+    padding: 18px;
+  }
+  .g-start h2,
+  .g-result h2 {
+    font-size: 22px;
+  }
+  .g-start p {
+    margin: 6px 0 14px;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .g-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .g-options[hidden] { display: none; }
+  .g-opt {
+    min-height: 64px;
+    padding: 8px 12px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+    font-size: 18px;
+    font-weight: 800;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+  }
+  .g-opt:hover:not(:disabled) { transform: translate(-2px, -2px); background: var(--yellow-soft); }
+  .g-opt:disabled { cursor: default; }
+  .g-opt.is-right { background: var(--teal); color: #fff; }
+  .g-opt.is-wrong { background: #fff; color: var(--ink-3); text-decoration: line-through; box-shadow: none; border-color: var(--ink-3); }
+  .g-feedback {
+    min-height: 24px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .g-big {
+    margin-top: 6px;
+    color: var(--ink-2);
+    font-size: 16px;
+  }
+  .g-big b {
+    color: var(--brand-dark);
+    font-size: 28px;
+  }
+  .g-best {
+    margin-top: 4px;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+  .g-learn {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0;
+    max-height: 220px;
+    overflow: auto;
+  }
+  .g-learn a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .g-learn a:hover { border-color: var(--ink); }
+  .g-result[hidden],
+  #g-skip[hidden] { display: none; }
+  .g-rules {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+    color: var(--ink-2);
+  }
+  .g-rules li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  @media (max-width: 900px) {
+    .guess-main { grid-template-columns: 1fr; }
+    .guess-side { position: static; }
+    .guess-card { max-width: 440px; }
+  }
+</style>

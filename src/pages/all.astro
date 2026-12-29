@@ -1,0 +1,161 @@
+---
+// ============================================
+// 作品大全：/all/
+// ============================================
+import BaseLayout from '../components/BaseLayout.astro';
+import WorksBrowser from '../components/WorksBrowser.astro';
+import { WORKS, totalSteps } from '../data';
+import { DIFFICULTY } from '../data/categories';
+import { CATEGORIES } from '../data/categories';
+import { abs, url } from '../lib/base';
+
+const N = WORKS.length;
+const S = totalSteps();
+const title = `儿童简笔画大全：${N} 种分步画法，由易到难`;
+const description = `儿童简笔画大全，共 ${N} 种、${S} 个步骤，覆盖动物、水果蔬菜、食物、交通工具、自然植物、人物、生活用品、节日。按难度和分类筛选，每一种都有描线动画、跟着画、涂色和打印。`;
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: abs('all/'),
+  hasPart: WORKS.map((w) => ({ '@type': 'CreativeWork', name: `${w.name}简笔画`, url: abs(`how/${w.id}/`) })),
+};
+---
+
+<BaseLayout title={title} description={description} path="all/" current="all" jsonld={jsonld} image="og/default.png">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="位置"><a href={url('')}>首页</a><span>/</span><b aria-current="page">作品大全</b></nav>
+    <header class="all-head">
+      <h1>简笔画作品大全</h1>
+      <p>共 <b>{N}</b> 个作品、<b>{S}</b> 个步骤。可以搜索名字或拼音，也可以按难度、分类、标签筛选。</p>
+    </header>
+
+    <WorksBrowser works={WORKS} categories />
+
+    <section class="section">
+      <h2>难度是怎么分的？</h2>
+      <div class="levels">
+        {([1, 2, 3, 4, 5] as const).map((d) => (
+          <a class="level" href="#diff-{d}" data-level-link={d}>
+            <b>{DIFFICULTY[d].label} <span class="stars">{DIFFICULTY[d].stars}</span></b>
+            <span>{DIFFICULTY[d].guide}</span>
+            <small>{WORKS.filter((w) => w.difficulty === d).length} 个作品</small>
+          </a>
+        ))}
+      </div>
+      <p class="levels-note">点上面的卡片可以快速筛选。3-4 岁从「启蒙」开始，5-6 岁试「入门」和「进阶」，上了小学可以挑战「挑战」和「大师」。</p>
+    </section>
+
+    <section class="section">
+      <h2>按分类看</h2>
+      <div class="cat-links">
+        {CATEGORIES.map((c) => <a href={url(c.id + '/')} style={`--c:${c.color}`}><span>{c.emoji}</span>{c.seo}（{WORKS.filter((w) => w.category === c.id).length}）</a>)}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>不会画画的家长，怎么用这个网站？</h2>
+      <div class="howto">
+        <p><b>1. 选一个 3-5 步的作品。</b>在上面把难度点到「启蒙」，挑一个孩子喜欢的东西，比如太阳、小鱼、冰淇淋。</p>
+        <p><b>2. 点播放，让动画先画一遍。</b>看不懂就点「慢放」或者点步骤小图回到那一步，还可以打开「读给我听」。</p>
+        <p><b>3. 换到「跟着画」。</b>孩子在手机或平板上沿着浅色线描，画完会自动打分、给星星。</p>
+        <p><b>4. 想在纸上画，就打印。</b>每个作品页有「分步卡片」和「涂色卡」，直接用浏览器打印。</p>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  .all-head {
+    padding: 22px 0 18px;
+  }
+  .all-head h1 {
+    font-size: clamp(28px, 4.4vw, 44px);
+    font-weight: 900;
+  }
+  .all-head p {
+    margin-top: 6px;
+    color: var(--ink-2);
+  }
+  .all-head b {
+    color: var(--ink);
+  }
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .level {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .level:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .level b {
+    font-size: 16px;
+  }
+  .level span {
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  .level small {
+    color: var(--ink-3);
+  }
+  .levels-note {
+    margin-top: 12px;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .cat-links a span {
+    font-size: 16px;
+  }
+  .howto {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .howto p {
+    padding: 14px 16px;
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .howto b {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--ink);
+  }
+  @media (max-width: 900px) {
+    .levels {
+      grid-template-columns: 1fr;
+    }
+    .howto {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  // 点难度卡片 = 点对应的难度筛选按钮
+  document.querySelectorAll<HTMLElement>('[data-level-link]').forEach((a) =>
+    a.addEventListener('click', () => {
+      const d = a.dataset.levelLink || '';
+      document.querySelector<HTMLElement>(`[data-browser] [data-filter="diff"][data-value="${d}"]`)?.click();
+      document.querySelector('[data-browser]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }),
+  );
+</script>

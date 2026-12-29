@@ -5,3 +5,4 @@ sheets/
 public/hanzi/
 .DS_Store
 *.log
+.og-tmp/

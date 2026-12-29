@@ -1,0 +1,213 @@
+---
+// ============================================
+// 分类页：/animals/ /fruit/ …
+// ============================================
+import BaseLayout from '../components/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import WorksBrowser from '../components/WorksBrowser.astro';
+import Art from '../components/Art.astro';
+import { byCategory } from '../data';
+import { CATEGORIES, type Category } from '../data/categories';
+import { abs, url } from '../lib/base';
+
+export function getStaticPaths() {
+  return CATEGORIES.map((c) => ({ params: { category: c.id }, props: { cat: c } }));
+}
+
+interface Props {
+  cat: Category;
+}
+
+const { cat } = Astro.props;
+const works = byCategory(cat.id);
+const easy = works.filter((w) => w.difficulty <= 2).slice(0, 6);
+const others = CATEGORIES.filter((c) => c.id !== cat.id);
+const isBasics = cat.id === 'basics';
+const title = isBasics
+  ? `${cat.seo}：${works.length} 个线条和形状练习，跟着描一描`
+  : `${cat.seo}大全（${works.length} 种）：分步骤画${cat.name}，带描线动画`;
+const description = isBasics
+  ? cat.intro
+  : `${works.length} 种${cat.name}简笔画分步画法：${works.slice(0, 8).map((w) => w.name).join('、')}等。每一笔都有描线动画和语音，能在手机上跟着描、涂色、打印涂色卡。免费不用注册。`;
+
+const faq = [
+  { q: isBasics ? '孩子几岁可以开始练线条？' : `${cat.name}简笔画先画哪一笔？`, a: isBasics ? '3 岁左右就可以从直线和波浪线开始。先不要求画得直，能从一头连到另一头就值得表扬。' : `先画最大的那个形状。比如${works[0].name}的第一步是「${works[0].steps[0].tip}」，大形状定了位置，小零件往上加就不容易跑偏。` },
+  { q: `${cat.seo}一共有多少个？`, a: `现在有 ${works.length} 个，共 ${works.reduce((s, w) => s + w.steps.length, 0)} 步，还在不断增加。每个作品页都能看动画、跟着描、涂色和打印。` },
+];
+
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: abs(cat.id + '/'),
+  hasPart: works.map((w) => ({ '@type': 'CreativeWork', name: `${w.name}简笔画`, url: abs(`how/${w.id}/`) })),
+};
+---
+
+<BaseLayout title={title} description={description} path={cat.id + '/'} jsonld={jsonld} image={`og/${cat.id}.png`}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="位置">
+      <a href={url('')}>首页</a><span>/</span><b aria-current="page">{cat.seo}</b>
+    </nav>
+
+    <header class="cat-head" style={`--c:${cat.color}`}>
+      <span class="cat-badge" aria-hidden="true">{cat.emoji}</span>
+      <div>
+        <h1>{isBasics ? cat.seo : `${cat.seo}大全`}</h1>
+        <p>{cat.intro}</p>
+        <p class="cat-meta">共 <b>{works.length}</b> 个作品 · {works.reduce((s, w) => s + w.steps.length, 0)} 步 · 全部免费</p>
+      </div>
+    </header>
+
+    <WorksBrowser works={works} tags={!isBasics} />
+
+    {easy.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2>从简单的开始</h2>
+          <a class="more" href={url('all/')}>由易到难全部作品<Icon name="arrow-right" size={16} /></a>
+        </div>
+        <div class="picks">
+          {easy.map((w) => (
+            <a class="pick" href={url(`how/${w.id}/`)} style={`--c:${cat.color}`}>
+              <Art work={w} pad={6} />
+              <b>{w.name}</b>
+              <small>{w.steps.length} 步</small>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="section">
+      <h2>{cat.name}简笔画怎么教孩子画？</h2>
+      <div class="tips">
+        <p><b>先说形状，再说名字。</b>不要直接说「画一只小猫」，而是说「先画一个大圆当脑袋」。孩子对「圆、三角、长方形」比对「小猫」更有下手的地方。</p>
+        <p><b>每一步只画一笔。</b>本站的每个作品都拆成了一笔一步，跟着动画走，画完一笔再抬笔，不会手忙脚乱。</p>
+        <p><b>画完再改，画的时候不打断。</b>就算画歪了也等孩子画完再一起看。歪歪扭扭的{cat.name}，往往比标准的更可爱。</p>
+        <p><b>画完就用起来。</b>{isBasics ? '把练过的线条用到手抄报的花边、日记的分隔线上，孩子会更有动力。' : `把画好的${cat.name}剪下来贴到手抄报、日记本或者贺卡上，孩子会更有成就感。`}</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>常见问题</h2>
+      <div class="faq">
+        {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>换个分类画</h2>
+      <div class="cat-links">
+        {others.map((c) => <a href={url(c.id + '/')} style={`--c:${c.color}`}><Icon name="arrow-right" size={14} />{c.seo}</a>)}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  .cat-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 0 18px;
+  }
+  .cat-badge {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    background: var(--c);
+    background-image: linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35));
+    border: 2px solid var(--ink);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+    font-size: 44px;
+    line-height: 1;
+    transform: rotate(-5deg);
+  }
+  .cat-head h1 {
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 900;
+  }
+  .cat-head p {
+    max-width: 760px;
+    margin-top: 4px;
+    color: var(--ink-2);
+  }
+  .cat-head .cat-meta {
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .cat-meta b {
+    color: var(--ink);
+  }
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+  .pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 10px 8px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .pick:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .pick svg {
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .pick b {
+    font-size: 15px;
+  }
+  .pick small {
+    color: var(--ink-3);
+    font-size: 12px;
+  }
+  .tips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .tips p {
+    padding: 14px 16px;
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .tips b {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--ink);
+    font-size: 16px;
+  }
+  @media (max-width: 900px) {
+    .cat-badge {
+      width: 62px;
+      height: 62px;
+      font-size: 32px;
+      border-radius: 20px;
+    }
+    .picks {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .tips {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

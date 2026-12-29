@@ -1,0 +1,246 @@
+---
+// ============================================
+// 首页
+// ============================================
+import BaseLayout from '../components/BaseLayout.astro';
+import Art from '../components/Art.astro';
+import Icon from '../components/Icon.astro';
+import WorkCard from '../components/WorkCard.astro';
+import { WORKS, STARTER, byDifficulty, pickOfDay, totalSteps } from '../data';
+import { CATEGORIES } from '../data/categories';
+import { SITE_NAME, TAGLINE, abs, minutesOf, url, workUrl } from '../lib/base';
+import './home.css';
+
+const today = pickOfDay();
+const N = WORKS.length;
+const S = totalSteps();
+const first = byDifficulty(1).filter((w) => w.category !== 'basics').slice(0, 9);
+const challenge = [...byDifficulty(4), ...byDifficulty(5)].slice(0, 8);
+const basics = WORKS.filter((w) => w.category === 'basics').slice(0, 6);
+// 「画完能用」：手抄报、日记里最常见的素材
+const useful = ['flower', 'heart', 'house', 'tree', 'cloud', 'star'].map((id) => WORKS.find((w) => w.id === id)).filter(Boolean);
+
+const title = `${SITE_NAME}：儿童简笔画大全，${N} 种分步画法带动画，免费跟着画`;
+const description = `${N} 种儿童简笔画分步教程，共 ${S} 步：一笔一画的描线动画、语音朗读、在手机上跟着描并自动打分、在线涂色、打印涂色卡、汉字笔顺。给 3-8 岁孩子和家长，免费不用注册。`;
+
+const faq = [
+  { q: '一笔画 Stroke Park 是做什么的？', a: `一笔画 Stroke Park 是给 3-8 岁孩子和陪画家长的免费简笔画教程站。现在有 ${N} 个作品、${S} 个步骤，每个作品都能看一笔一画的动画、在手机或电脑上跟着描、涂色、打印。` },
+  { q: '使用要花钱或者注册吗？', a: '不用。全部功能免费，也不用注册账号。学习进度只保存在你自己的浏览器里。' },
+  { q: '几岁的孩子可以学简笔画？', a: '一般 3 岁左右就能画圆形和直线，可以从难度「启蒙」的 3-5 步作品开始。5 岁以上可以试试跟着画里的描红和汉字笔顺。' },
+  { q: '家长不会画画，怎么陪？', a: '打开作品页点播放，让动画一笔一笔画给孩子看就行。孩子画完点「跟着画」，网站会自动打分，家长只需要在旁边鼓励。' },
+  { q: '可以打印出来给孩子画吗？', a: '可以。每个作品页都有「分步卡片」和「涂色卡」两个打印按钮，直接用浏览器打印即可，不需要下载文件。' },
+];
+
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    alternateName: 'Stroke Park 简笔画乐园',
+    url: abs(''),
+    description: TAGLINE,
+    inLanguage: 'zh-CN',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const names = Object.fromEntries(WORKS.map((w) => [w.id, { n: w.name, d: w.steps.length }]));
+---
+
+<BaseLayout title={title} description={description} path="" jsonld={jsonld}>
+  <div class="wrap">
+    <!-- ========== 首屏 ========== -->
+    <section class="hero">
+      <div class="hero-text">
+        <span class="hero-tag"><Icon name="sparkle" size={16} />免费 · 不用注册 · 手机可用</span>
+        <h1>{TAGLINE}</h1>
+        <p class="hero-sub">
+          给孩子和陪画家长的简笔画教程：<b>{N} 个作品</b>、<b>{S} 个步骤</b>。
+          先看动画一笔一笔画出来，再自己在屏幕上描一描，画完自动打分。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href={url(workUrl(today.id))}><Icon name="play" size={18} />画今日一画：{today.name}</a>
+          <a class="btn" href={url('learn/')}><Icon name="book" size={18} />零基础小课堂</a>
+        </div>
+        <ul class="hero-points">
+          <li><Icon name="check" size={16} />每一笔都有描线动画和语音</li>
+          <li><Icon name="check" size={16} />跟着描，画完自动打星</li>
+          <li><Icon name="check" size={16} />在线涂色，还能打印涂色卡</li>
+        </ul>
+      </div>
+
+      <div class="hero-art">
+        <div class="preview paper">
+          <span class="tape" aria-hidden="true"></span>
+          <span class="preview-label">今日一画</span>
+          <svg id="hero-player" class="stage-svg" role="img" aria-label={`${today.name}简笔画动画预览`}></svg>
+          <div class="preview-foot">
+            <span><b>{today.name}</b> · {today.steps.length} 步 · {minutesOf(today.steps.length)} 分钟</span>
+            <a class="btn btn-sm btn-primary" href={url(workUrl(today.id))}>开始画<Icon name="arrow-right" size={16} /></a>
+          </div>
+        </div>
+        <div class="sticker s1" aria-hidden="true"><Art work={WORKS.find((w) => w.id === 'cat') ?? WORKS[0]} pad={4} /></div>
+        <div class="sticker s2" aria-hidden="true"><Art work={WORKS.find((w) => w.id === 'icecream') ?? WORKS[0]} pad={4} /></div>
+      </div>
+    </section>
+
+    <!-- ========== 我的状态 ========== -->
+    <section class="stats" aria-label="我的学习状态">
+      <a class="stat" href={url('me/')}>
+        <span class="stat-icon lv"><Icon name="sparkle" size={24} /></span>
+        <span class="stat-body"><b data-level>Lv.1 小画虫</b><span class="bar"><i data-level-bar style="width:0%"></i></span><small data-level-txt>画完第一个作品就能升级</small></span>
+      </a>
+      <a class="stat" href={url('me/')}>
+        <span class="stat-icon hot"><Icon name="flame" size={24} /></span>
+        <span class="stat-body"><b><span data-streak>0</span> 天连续打卡</b><small data-streak-txt>今天画一张，开始记录</small></span>
+      </a>
+      <a class="stat" href={url(workUrl(STARTER.id))} data-resume>
+        <span class="stat-icon go"><Icon name="pencil" size={24} /></span>
+        <span class="stat-body"><b data-resume-title>从第一个作品开始</b><small data-resume-sub>{STARTER.name} · {STARTER.steps.length} 步，最简单</small></span>
+      </a>
+      <a class="stat" href={url('guess/')}>
+        <span class="stat-icon gs"><Icon name="help" size={24} /></span>
+        <span class="stat-body"><b>猜一猜画的是什么</b><small>看前几笔抢答，10 题一轮</small></span>
+      </a>
+    </section>
+
+    <!-- ========== 分类 ========== -->
+    <section class="section">
+      <div class="section-head">
+        <h2>想画什么？</h2>
+        <a class="more" href={url('all/')}>全部 {N} 个作品<Icon name="arrow-right" size={16} /></a>
+      </div>
+      <div class="cats">
+        {CATEGORIES.map((c) => (
+          <a class="cat" href={url(c.id + '/')} style={`--c:${c.color}`}>
+            <span class="cat-emoji" aria-hidden="true">{c.emoji}</span>
+            <b>{c.name}简笔画</b>
+            <small>{WORKS.filter((w) => w.category === c.id).length} 个作品</small>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- ========== 按这个顺序画 ========== -->
+    <section class="section">
+      <h2>第一次来？按这个顺序画</h2>
+      <ol class="path">
+        <li>
+          <div class="path-head"><span class="path-no">1</span><b>先画一张最简单的</b><small>3-5 步，第一次拿笔也能画完</small></div>
+          <div class="path-works">{first.slice(0, 4).map((w) => <a href={url(workUrl(w.id))} title={`${w.name}简笔画`}><Art work={w} pad={5} /><span>{w.name}</span></a>)}</div>
+        </li>
+        <li>
+          <div class="path-head"><span class="path-no">2</span><b>画手抄报、日记用得上的</b><small>画完就能贴到手抄报和日记本上</small></div>
+          <div class="path-works">{useful.map((w) => <a href={url(workUrl(w.id))} title={`${w.name}简笔画`}><Art work={w} pad={5} /><span>{w.name}</span></a>)}</div>
+        </li>
+        <li>
+          <div class="path-head"><span class="path-no">3</span><b>挑战一张复杂的</b><small>10 步以上，画完可以贴在墙上</small></div>
+          <div class="path-works">{challenge.slice(0, 4).map((w) => <a href={url(workUrl(w.id))} title={`${w.name}简笔画`}><Art work={w} pad={5} /><span>{w.name}</span></a>)}</div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ========== 新手入门 ========== -->
+    <section class="section">
+      <div class="section-head">
+        <h2>从启蒙难度开始</h2>
+        <a class="more" href={url('all/')}>由易到难全部作品<Icon name="arrow-right" size={16} /></a>
+      </div>
+      <div class="works-grid">{first.map((w) => <WorkCard work={w} />)}</div>
+    </section>
+
+    <!-- ========== 三种玩法 ========== -->
+    <section class="section">
+      <h2>一个作品，四种玩法</h2>
+      <div class="plays">
+        <article class="play p1">
+          <span class="play-ic"><Icon name="play" size={26} /></span>
+          <h3>看着画</h3>
+          <p>一笔一笔描线动画，像老师在旁边慢动作示范。能暂停、慢放、跳到任何一步，还能读给你听。</p>
+        </article>
+        <article class="play p2">
+          <span class="play-ic"><Icon name="hand" size={26} /></span>
+          <h3>跟着画</h3>
+          <p>在手机或电脑上沿着浅色线描，画完自动打分、给星。漏画的地方会用红点提醒。</p>
+        </article>
+        <article class="play p3">
+          <span class="play-ic"><Icon name="palette" size={26} /></span>
+          <h3>涂一涂</h3>
+          <p>点一下就涂上颜色，20 种蜡笔色调着用，涂好能保存成图片，也能打印空白的涂色卡。</p>
+        </article>
+        <article class="play p4">
+          <span class="play-ic"><Icon name="quill" size={26} /></span>
+          <h3>写一写</h3>
+          <p>画完小猫，顺便学写「猫」字：有笔顺动画，也能照着轮廓自己写一遍。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== 课堂、闯关、猜一猜 ========== -->
+    <section class="section">
+      <div class="banners">
+        <a class="banner b1" href={url('learn/')}>
+          <span class="banner-ic"><Icon name="book" size={28} /></span>
+          <span><b>画画小课堂</b><small>直线、波浪、圆形……先把基本功练稳，再变出太阳、苹果和小猫</small></span>
+          <Icon name="arrow-right" size={20} />
+        </a>
+        <a class="banner b2" href={url('quest/')}>
+          <span class="banner-ic"><Icon name="flag" size={28} /></span>
+          <span><b>画画闯关</b><small>一关 4 个作品，跟着画拿到星星就能过关，一路从涂鸦新手升到传奇画神</small></span>
+          <Icon name="arrow-right" size={20} />
+        </a>
+        <a class="banner b3" href={url('guess/')}>
+          <span class="banner-ic"><Icon name="help" size={28} /></span>
+          <span><b>猜一猜</b><small>只看前几笔，猜猜画的是什么？越早猜对分越高，全家一起抢答</small></span>
+          <Icon name="arrow-right" size={20} />
+        </a>
+      </div>
+    </section>
+
+    <!-- ========== 基础练习 ========== -->
+    {basics.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2>基本功练习</h2>
+          <a class="more" href={url('basics/')}>全部练习<Icon name="arrow-right" size={16} /></a>
+        </div>
+        <div class="works-grid">{basics.map((w) => <WorkCard work={w} />)}</div>
+      </section>
+    )}
+
+    <!-- ========== 说明文字 ========== -->
+    <section class="section about">
+      <h2>什么是简笔画？</h2>
+      <p>
+        简笔画就是用最少的线条把东西画出来：一个圆、一条线、几个三角形，拼一拼就是小猫、房子或者火箭。
+        它最适合刚开始学画的孩子：线条简单、很快能画完，孩子有成就感，也顺便练了握笔和控制手的能力。
+      </p>
+      <p>
+        很多家长想陪孩子画，却不知道从哪一笔开始。一笔画 Stroke Park 把每个作品拆成 3 到 20 步，每一步只有一笔，
+        并用动画演示这一笔从哪里起、往哪里走。孩子看不明白的地方可以慢放、可以重复，也可以直接打开「跟着画」在屏幕上描一遍。
+      </p>
+      <p>常用的分类：<b>动物简笔画</b>、<b>水果蔬菜简笔画</b>、<b>交通工具简笔画</b>、<b>自然植物简笔画</b>、<b>人物简笔画</b>、<b>节日简笔画</b>，都可以从上面的分类进入。</p>
+    </section>
+
+    <section class="section">
+      <h2>常见问题</h2>
+      <div class="faq">
+        {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </div>
+    </section>
+  </div>
+
+  <script type="application/json" id="home-data" set:html={JSON.stringify({ today: today.steps, names }).replace(/</g, '\\u003c')} />
+  <script>
+    import { initHome } from '../scripts/home';
+    initHome();
+  </script>
+</BaseLayout>

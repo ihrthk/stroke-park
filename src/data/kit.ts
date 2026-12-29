@@ -190,11 +190,13 @@ export function bulge(ax: number, ay: number, bx: number, by: number, r: number)
   const dx = bx - ax, dy = by - ay;
   const c = Math.hypot(dx, dy);
   if (c === 0) return M(ax, ay);
-  if (c / 2 >= r) return `${M(ax, ay)} ${L(bx, by)}`;
-  const h = Math.sqrt(r * r - (c / 2) * (c / 2));
-  const cx = (ax + bx) / 2 + (dy / c) * h;
-  const cy = (ay + by) / 2 - (dx / c) * h;
+  // 半径比弦的一半还小，画不成弧，退化为直线
+  if (c / 2 > r + 1e-9) return `${M(ax, ay)} ${L(bx, by)}`;
+  const h = Math.sqrt(Math.max(0, r * r - (c / 2) * (c / 2)));
+  // 圆心放在行进方向的右侧，弧就向左侧鼓起
+  const cx = (ax + bx) / 2 - (dy / c) * h;
+  const cy = (ay + by) / 2 + (dx / c) * h;
   const a0 = (Math.atan2(ay - cy, ax - cx) * 180) / Math.PI;
-  const th = (2 * Math.asin(c / (2 * r)) * 180) / Math.PI;
+  const th = (2 * Math.asin(Math.min(1, c / (2 * r))) * 180) / Math.PI;
   return earc(cx, cy, r, r, a0, a0 + th);
 }

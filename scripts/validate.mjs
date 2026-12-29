@@ -2,7 +2,7 @@
 // 校验全部作品数据：node scripts/validate.mjs
 // 有错误时退出码为 1
 // ============================================
-import { measure, loadWorks, ROOT, parseArgs } from './lib.mjs';
+import { measure, loadWorks, LOAD_ERRORS, ROOT, parseArgs } from './lib.mjs';
 import { CATEGORIES } from '../src/data/categories.ts';
 import { parsePath } from '../src/lib/path.ts';
 import { readdir } from 'node:fs/promises';
@@ -12,7 +12,12 @@ const cats = new Set(CATEGORIES.map((c) => c.id));
 // --ids a,b,c：只检查指定作品
 const idsArg = parseArgs().ids || '';
 const only = idsArg ? new Set(idsArg.split(',').map((x) => x.trim())) : null;
-const works = (await loadWorks()).filter((w) => !only || only.has(w.id));
+const works = await loadWorks();
+// 只要别人写到一半的文件不在我要检查的范围内，就不拿它的加载错误来烦我
+for (const e of LOAD_ERRORS) {
+  const f = e.split(':')[0].replace(/\.ts$/, '');
+  if (!only || only.has(f)) errors.push(e);
+}
 const files = only ? [] : (await readdir(join(ROOT, 'src', 'data', 'works'))).filter((f) => f.endsWith('.ts'));
 const errors = [];
 const warns = [];
@@ -51,8 +56,13 @@ for (const w of works) {
   });
   try {
     const m = measure(w);
-    if (m.w < 34 || m.h < 34) warn(`主体偏小：${m.w.toFixed(0)}×${m.h.toFixed(0)}，建议占画面 55-80`);
-    if (m.w < 20 || m.h < 20) err(`主体太小：${m.w.toFixed(0)}×${m.h.toFixed(0)}`);
+    if (w.category === 'basics') {
+      // 基础线条练习本来就又细又长，只要求横向铺开、位置居中
+      if (m.w < 50) err(`练习太短：宽 ${m.w.toFixed(0)}，建议横向占 60 以上`);
+    } else {
+      if (m.w < 34 || m.h < 34) warn(`主体偏小：${m.w.toFixed(0)}×${m.h.toFixed(0)}，建议占画面 55-80`);
+      if (m.w < 20 || m.h < 20) err(`主体太小：${m.w.toFixed(0)}×${m.h.toFixed(0)}`);
+    }
     if (Math.abs((m.minX + m.maxX) / 2 - 50) > 12 || Math.abs((m.minY + m.maxY) / 2 - 50) > 12)
       warn(`主体不居中，中心在 (${((m.minX + m.maxX) / 2).toFixed(0)},${((m.minY + m.maxY) / 2).toFixed(0)})`);
   } catch { /* 已在上面报错 */ }

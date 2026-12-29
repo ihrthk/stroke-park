@@ -1,0 +1,95 @@
+---
+import { CATEGORIES } from '../data/categories';
+import { WORKS, totalSteps } from '../data';
+import { SITE_EN, SITE_NAME, TAGLINE, abs, url } from '../lib/base';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div class="brand">
+        <b>{SITE_NAME} {SITE_EN} · 简笔画乐园</b>
+        <p>{TAGLINE}。免费、不用注册，手机打开就能用。</p>
+        <p class="small">现在有 {WORKS.length} 个作品、{totalSteps()} 步，还在不断增加。</p>
+      </div>
+      <div>
+        <b>分类</b>
+        <ul>
+          {CATEGORIES.map((c) => (
+            <li><a href={url(c.id + '/')}>{c.seo}大全</a></li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <b>一起玩</b>
+        <ul>
+          <li><a href={url('learn/')}>画画小课堂</a></li>
+          <li><a href={url('quest/')}>画画闯关</a></li>
+          <li><a href={url('guess/')}>猜一猜画的是什么</a></li>
+          <li><a href={url('me/')}>我的进度</a></li>
+          <li><a href={url('about/')}>关于一笔画 Stroke Park</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="small">
+      全部线稿为一笔画 Stroke Park 原创，用 CC BY 4.0 许可开放，欢迎老师、家长打印使用（请注明出处）。
+      进度只保存在这台设备的浏览器里。
+      <a href={abs('about/')} rel="license">版权说明</a>
+    </p>
+    <p class="small">© {year} {SITE_NAME} StrokePark</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: 56px;
+    padding: 36px 0 28px;
+    border-top: 2px solid var(--ink);
+    background: #fff;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr;
+    gap: 28px;
+  }
+  .brand b {
+    font-size: 18px;
+  }
+  .brand p {
+    margin-top: 6px;
+    color: var(--ink-2);
+  }
+  b {
+    font-size: 15px;
+  }
+  ul {
+    margin-top: 8px;
+    display: grid;
+    gap: 4px;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  ul a:hover {
+    color: var(--brand-dark);
+    text-decoration: underline;
+  }
+  .small {
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .small a {
+    text-decoration: underline;
+  }
+  @media (max-width: 900px) {
+    .site-footer {
+      margin-top: 32px;
+    }
+    .cols {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+  }
+</style>
