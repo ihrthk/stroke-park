@@ -78,7 +78,7 @@ export default {
 ## 自检（必做）
 
 ```bash
-cd ~/AiProjects/stroke-park
+cd ~/AiProjects/yunxiao-love-sites/stroke-park
 node scripts/validate.mjs --ids cat,dog            # 只检查指定作品，必须 0 错误
 node scripts/sheet.mjs --ids cat,dog --out sheets/x  # 生成审图长图
 ```
